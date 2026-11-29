@@ -123,8 +123,9 @@ or `npx @xessa/cli` (or `node node_modules/@xessa/cli/dist/index.js`) with Node.
 package is unavailable; use `npx @xessa/cli`, or install `@xessa/cli` first so the local `xessa` bin
 is available (`bunx xessa`).
 
-The VS Code extension is **not published to the Marketplace yet** (PP4b deferred). Build the local
-VSIX from this checkout and install it by hand:
+The VS Code extension is **not published to the Marketplace yet**; the `0.1.4` VSIX is ready, but
+Marketplace authentication needs to be refreshed for publisher `xessa`. Build the local VSIX from
+this checkout and install it by hand:
 
 ```sh
 bun run release:check      # also produces packages/vscode/xessaa-0.1.4.vsix
