@@ -110,6 +110,37 @@ function fixture(path: string): string {
 }
 
 describe("compile() end-to-end", () => {
+  test("line comments are ignored by compilation while URL and string content survives", async () => {
+    const root = mkdtempSync(join(tmpdir(), "xessa-line-comments-"));
+    try {
+      const source = [
+        "// .ignored { color: red; }",
+        ".card {",
+        "  // color: red;",
+        "  color: blue; // trailing note",
+        "  --source: https://example.test/a;",
+        '  content: "// literal";',
+        "  background: url(https://example.test/a);",
+        "}",
+      ].join("\n");
+      const result = await compile(source, {
+        file: "src/line-comments.cssx",
+        workspaceRoot: root,
+      });
+
+      expect(result.diagnostics).toEqual([]);
+      expect(result.css).toContain(".card");
+      expect(result.css).not.toContain(".ignored");
+      expect(result.css).not.toContain("// color: red;");
+      expect(result.css).not.toContain("trailing note");
+      expect(result.css).toContain("https://example.test/a");
+      expect(result.css).toContain('"// literal"');
+      expect(result.css).not.toMatch(/(^|\s)\/\//);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   test("canonical/button matches CSS, JS and declaration goldens without writing", async () => {
     const root = mkdtempSync(join(tmpdir(), "xessa-compile-"));
     try {

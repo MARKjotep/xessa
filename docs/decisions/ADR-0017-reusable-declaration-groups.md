@@ -112,11 +112,13 @@ the phases below land, and group-free sources keep byte-identical output.
    }
    ```
 
-   The compiler **never filters, reorders, deduplicates or rewrites the group's lines**, even when a
-   later use-site line repeats the same property. The override works because the use-site declaration
-   comes later at equal specificity — §5.2, "later base declaration wins", **by design**. Invariant 3
-   applies to expanded output in full: a compiler that dropped `padding: 12px` would silently change
-   behaviour under conditional variants and `!important`, and is wrong by construction. Consequences
+   The compiler preserves distinct lines and their authored order. A later exact duplicate may be
+   omitted only under the conservative property-family rule in
+   [ADR-0028](ADR-0028-safe-group-deduplication.md); different values and fallback chains remain.
+   Overrides otherwise work because the use-site declaration comes later at equal specificity —
+   §5.2, "later base declaration wins", **by design**. Invariant 3 applies to expanded output: a
+   compiler that dropped a distinct fallback line could silently change behaviour under conditional
+   variants, shorthand interactions and `!important`, and is wrong by construction. Consequences
    that are documented and tested rather than "fixed": a use-site base declaration for property `P`
    beats an earlier group default for `P` at every width, including when the group default was an
    inline variant (`@md`) — §5.2 by design; `!important` binds per value segment (ADR-0003), so a
@@ -240,9 +242,9 @@ the phases below land, and group-free sources keep byte-identical output.
 - **(c)-ii, a new `XESSA2xxx` subcode for unknown groups.** Rejected: the registry is frozen, and
   §6.1/§12 already define error-plus-omission. A dedicated code would be a subcode nobody can act on
   differently; an actionable message names the group instead.
-- **Filtering, deduplicating or rewriting the group's lines when the use site repeats a property.**
-  Rejected: it silently changes behaviour under conditional variants and `!important`, violates
-  invariant 3 for expanded output, and turns an ordinary cascade rule into compiler magic.
+- **Broad property override filtering or cascade rewriting.** Rejected: it silently changes behavior
+  under conditional variants, shorthand interactions and `!important`. Only safe exact duplicates
+  qualify for removal under ADR-0028.
 - **Emitting use-site declarations without the defaults on an unknown group.** Rejected: it
   reinterprets "override" as "declare" and emits declarations the author never wrote as standalone
   values — exactly the silent semantic change invariant 2 forbids.

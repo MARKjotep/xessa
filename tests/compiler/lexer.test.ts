@@ -70,6 +70,26 @@ describe("tokenize stream invariants", () => {
     expect(tokens[0]?.value).toBe("  \r\n  ");
   });
 
+  test("recognizes // comments at whitespace boundaries and leaves URL schemes intact", () => {
+    const source =
+      '// top-level @md $gap\r\n.a {\n  // color: red;\n  --url: https://example.test/a;\n  background: url(https://example.test/a);\n  content: "// not a comment";\n}\n';
+    const result = tokenize(source, FILE);
+    const comments = result.tokens.filter((token) => token.kind === "line-comment");
+
+    expect(result.diagnostics).toEqual([]);
+    expect(comments.map((token) => token.value)).toEqual([
+      "// top-level @md $gap",
+      "// color: red;",
+    ]);
+    expect(
+      result.tokens.filter((token) => token.kind === "url").map((token) => token.value),
+    ).toEqual(["url(https://example.test/a)"]);
+    expect(
+      result.tokens.filter((token) => token.kind === "string").map((token) => token.value),
+    ).toEqual(['"// not a comment"']);
+    expect(result.tokens.map((token) => slice(source, token)).join("")).toBe(source);
+  });
+
   test("never emits modifier: classification belongs to the parser", () => {
     const sources = [
       "@media screen { .a { color: red } }",

@@ -4,6 +4,8 @@
 
 - Replacing a group member name preserves the existing group block.
 - Nested `@group` composition names inside definitions receive group syntax highlighting.
+- Cmd+/ line comments now agree with compiler behavior: `//` lines are ignored by compilation and
+  kept by formatting.
 - Patch release for group-composition editor fixes.
 
 ## 0.1.3 — 2026-11-29

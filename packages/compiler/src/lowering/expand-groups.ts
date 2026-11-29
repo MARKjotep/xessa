@@ -12,6 +12,7 @@ import type {
 } from "../types/ast.js";
 import type { Diagnostic } from "../types/diagnostics.js";
 import { error } from "../types/diagnostics.js";
+import { propertyFamily } from "./property-families.js";
 
 /**
  * `@group.<name>` use-site expansion (ADR-0017, ADR-0025, SPECIFICATION.md §3.7).
@@ -20,17 +21,17 @@ import { error } from "../types/diagnostics.js";
  * before that module's {@link lower} call and its own {@link substitute} pass.
  * Each use site is replaced in place by the group's effective declarations
  * followed by the use-site block's declarations (authored order), so lowering
- * sees one ordinary declaration run at the authored position. Nothing is
- * filtered, reordered, deduplicated or rewritten: a use-site declaration that
- * repeats a default property stays later in the run and wins by the native
- * cascade (§5.2).
+ * sees one ordinary declaration run at the authored position. Exact duplicate
+ * declarations may be removed when no intervening declaration can affect their
+ * cascade; distinct values and fallback chains stay in authored order (§5.2).
  *
  * **Composition (ADR-0025).** A definition body is an ordered mix of
  * declarations and nested `@group.<name> { … }` composition statements. A
  * nested composition expands the base definition's effective declarations using
  * the *defining* module's group scope, then splices the nested block's
- * overrides, then continues in authored order. Diamonds expand textually on
- * every path and are never deduplicated. Cycles and an over-deep chain are
+ * overrides, then continues in authored order. Diamonds traverse every path;
+ * safe exact declaration duplicates are removed only after the full use-site
+ * sequence is assembled. Cycles and an over-deep chain are
  * XESSA2001 at the nested composition statement that closes them, and only that
  * statement is omitted. Unknown and ambiguous nested targets reuse the existing
  * use-site messages. A definition that is never expanded is never diagnosed:
@@ -262,11 +263,11 @@ export function expandGroupUseSites(
       return null;
     }
     // The definition's own effective declarations (including composition),
-    // then the use-site overrides in authored order. Every node keeps its own
-    // authored module, span and tokens.
+    // then the use-site overrides in authored order. Every retained node keeps
+    // its own authored module, span and tokens.
     const group = resolution.group;
     const defaults = expandDefinition(group, 0, [frameOf(group)]);
-    return [...defaults, ...site.declarations];
+    return removeSafeExactDuplicates([...defaults, ...site.declarations]);
   };
 
   const expandBlock = (items: readonly BlockItem[]): readonly BlockItem[] => {
@@ -363,4 +364,81 @@ export function expandGroupUseSites(
 /** Identity frame of a resolved group. */
 function frameOf(group: VisibleGroup): CompositionFrame {
   return { module: group.module, name: group.name };
+}
+
+/**
+ * A signature for a declaration whose value is independent of module scope.
+ *
+ * `$` references can resolve differently in composed modules, comments carry
+ * authored information, and `var()` depends on runtime custom properties, so
+ * those declarations are deliberately left untouched.
+ */
+function exactDeclarationSignature(declaration: Declaration): string | undefined {
+  const segments = [declaration.value, ...declaration.variants.map((variant) => variant.value)];
+  if (
+    declaration.tokens !== undefined ||
+    declaration.variants.some((variant) => variant.tokens !== undefined) ||
+    segments.some((value) => value.includes("/*") || /var\s*\(/i.test(value))
+  ) {
+    return undefined;
+  }
+
+  return JSON.stringify([
+    declaration.property,
+    declaration.value,
+    declaration.important ?? false,
+    declaration.variants.map((variant) => [
+      variant.aliases,
+      variant.value,
+      variant.important ?? false,
+    ]),
+  ]);
+}
+
+/** Property family shared with the cascade-safe media-run merger. */
+function declarationFamily(declaration: Declaration): string | null {
+  const family = propertyFamily(declaration.property, declaration.value);
+  if (family === null) return null;
+  for (const variant of declaration.variants) {
+    if (propertyFamily(declaration.property, variant.value) !== family) return null;
+  }
+  return family;
+}
+
+/**
+ * Remove an earlier exact duplicate only when every declaration between it
+ * and the later copy is in a disjoint property family. This keeps shorthand /
+ * longhand effects, `all`, runtime `var()` values and fallback chains intact.
+ * The final copy wins, preserving the most-derived source span.
+ */
+function removeSafeExactDuplicates(declarations: readonly Declaration[]): readonly Declaration[] {
+  const kept: Declaration[] = [];
+  const laterBySignature = new Map<string, number>();
+
+  for (let index = declarations.length - 1; index >= 0; index--) {
+    const declaration = declarations[index];
+    if (declaration === undefined) continue;
+    const signature = exactDeclarationSignature(declaration);
+    const family = declarationFamily(declaration);
+    const laterIndex = signature === undefined ? undefined : laterBySignature.get(signature);
+
+    if (signature !== undefined && family !== null && laterIndex !== undefined) {
+      let safe = true;
+      for (let crossed = index + 1; crossed < laterIndex; crossed++) {
+        const intervening = declarations[crossed];
+        if (intervening === undefined) continue;
+        const crossedFamily = declarationFamily(intervening);
+        if (crossedFamily === null || crossedFamily === family) {
+          safe = false;
+          break;
+        }
+      }
+      if (safe) continue;
+    }
+
+    kept.push(declaration);
+    if (signature !== undefined) laterBySignature.set(signature, index);
+  }
+
+  return kept.length === declarations.length ? declarations : kept.reverse();
 }

@@ -21,8 +21,8 @@ duplicates the shared declarations or forks the group under a new name, and the 
 as the original ADR-0017 problem described.
 
 The owner approved extending definitions with **composition**: a definition may contain a nested
-`@group.<base> { overrides }` statement. Composition must not turn groups into mixins, must not make
-selector use sites recursive, and must not silently deduplicate authored output.
+`@group.<base> { overrides }` statement. Composition must not turn groups into mixins or make selector
+use sites recursive. Exact duplicate declaration pruning is separately governed by ADR-0028.
 
 ## Decision
 
@@ -48,8 +48,8 @@ selector use sites recursive, and must not silently deduplicate authored output.
    defines a same-named group cannot rebind a base composed inside an imported definition.
 
 5. **Diamonds are textual.** The same group may be composed more than once. If `a` composes `b` and
-   `c`, and both compose `d`, `d` expands on both paths. Declarations and group identities are never
-   deduplicated; the compiler still never filters, reorders, merges or rewrites authored lines.
+   `c`, and both compose `d`, `d` is visited on both paths; group identities are never deduplicated.
+   The final expanded declaration sequence may omit only safe exact duplicates under ADR-0028.
 
 6. **Cycles and depth are XESSA2001.** A composition that closes a cycle is `XESSA2001` at that
    statement with the chain in the message (`@group.a -> @group.b -> @group.a`). Nested composition

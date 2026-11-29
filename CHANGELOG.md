@@ -11,6 +11,9 @@ Patch release candidate for `@xessa/compiler` and `@xessa/cli`.
 ### Compiler
 
 - Group-definition diagnostics now reflect that nested `@group` composition is supported.
+- Exact duplicate group declarations are removed only when intervening property families cannot
+  affect the cascade; distinct fallback values remain ordered.
+- CSSX `//` line comments now compile away while remaining preserved by the formatter.
 
 ### Editor and examples
 

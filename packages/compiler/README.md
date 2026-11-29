@@ -80,7 +80,8 @@ the specification linked above.
 ## Install
 
 **0.1.5** is the latest published npm release (owner-confirmed). The working tree prepares compiler
-`0.1.6`, a patch for group-composition diagnostics. Install the current release:
+`0.1.6`, a patch for nested group composition, safe exact duplicate pruning and CSSX line comments.
+Install the current release:
 
 ```sh
 npm install @xessa/compiler

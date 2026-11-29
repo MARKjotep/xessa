@@ -5,8 +5,10 @@ steps for the package owners.
 
 **Current status (2026-11-29):** `@xessa/compiler` and `@xessa/cli` `0.1.5` are the latest published npm
 versions (owner-confirmed); the CLI pins `@xessa/compiler@0.1.5`. Patch `0.1.6` for both npm packages
-and extension `0.1.4` are prepared in this working tree, with publication pending. The repository root
-stays private at `0.1.1` and is not published. The latest full verification passed: 1,457 tests passed,
+and extension `0.1.4` are prepared in this working tree, with publication pending. The patch adds
+CSSX line comments, safe exact duplicate pruning in group expansion, and nested group editor support.
+The repository root stays private at `0.1.1` and is not published. The latest full release gate passed:
+1,463 tests passed,
 2 opt-in soak tests skipped, 0 failed; all 96 browser tests passed. The VS Code host ran all 15
 scenarios (1,006 assertions). The extension is not yet on the Marketplace; the local VSIX is
 `xessaa-0.1.4.vsix` under publisher `xessa`, Marketplace name `xessaa`, and display name `Xessa CSS`.

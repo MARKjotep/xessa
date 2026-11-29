@@ -282,6 +282,32 @@ describe("canonical layout", () => {
     expect(result.formatted.split("/* inside */")).toHaveLength(2);
   });
 
+  test("line comments survive formatting as standalone source comments", () => {
+    const source = [
+      "// file note",
+      ".button {",
+      "  // color: red;",
+      "  color: blue; // trailing note",
+      "}",
+      "",
+    ].join("\n");
+    const result = format(source, "src/line-comments.cssx");
+
+    expect(result.diagnostics).toEqual([]);
+    expect(result.formatted).toBe(
+      [
+        "// file note",
+        ".button {",
+        "  // color: red;",
+        "  color: blue;",
+        "  // trailing note",
+        "}",
+        "",
+      ].join("\n"),
+    );
+    expect(format(result.formatted, "src/line-comments.cssx").formatted).toBe(result.formatted);
+  });
+
   test("comments stay on their own lines and are never duplicated", () => {
     const source = [
       "/* header */",

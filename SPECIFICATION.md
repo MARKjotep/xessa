@@ -90,7 +90,7 @@ The implementation MUST use a stateful tokenizer and a recursive-descent parser.
 NOT be split with regular expressions alone. The tokenizer tracks:
 
 - source offsets plus line and column for every token and span;
-- comments (ordinary and preserved where required for output fidelity);
+- block comments (`/* … */`) and CSSX line comments (`// …`);
 - escapes in identifiers, strings and selectors;
 - quoted strings, including embedded `@`, `$`, `{`, `}` and `;`;
 - balanced parentheses and brackets;
@@ -99,6 +99,11 @@ NOT be split with regular expressions alone. The tokenizer tracks:
 An `@` inside a string, comment, URL or function is ordinary CSS content. Inline modifiers are
 recognized only at top-level value depth, after whitespace, outside escaped tokens and outside
 strings, comments, URLs and functions. Unknown modifiers produce diagnostics.
+
+A `//` sequence starts a CSSX line comment at the beginning of a line or after whitespace, and runs
+to (but does not consume) the next line break. Line comments are source-only syntax: the formatter
+preserves them, while compilation omits them from emitted CSS. Requiring a whitespace boundary
+keeps URL schemes such as `https://` intact; use `url(https://…)` for CSS URL values.
 
 Raw CSS token sequences and custom property values MUST be preserved. Xessa declarations in v0.1
 require semicolons; ordinary CSS final declarations without a semicolon MAY be accepted. An ordinary
@@ -244,9 +249,10 @@ target resolves in the **defining module's** visible group scope — the same sc
 module would see — not in the consumer's scope. Expansion walks the body in authored order: a
 declaration is spliced in place; a nested composition expands the base's effective declarations, then
 the nested block's overrides, then continues. Composition may repeat and may form diamonds (`a`
-composes `b` and `c`, both compose `d`): `d` expands textually on each path and declarations and group
-identities are never deduplicated. A composition block's overrides are declarations only, like a
-use-site block; a `@group.` statement nested inside a use-site block (including a composition block) is
+composes `b` and `c`, both compose `d`): `d` is visited on each path and group identities are never
+deduplicated. Safe exact duplicate declarations may be omitted from a final expanded use-site sequence
+as specified in [ADR-0028](docs/decisions/ADR-0028-safe-group-deduplication.md). A composition block's
+overrides are declarations only, like a use-site block; a `@group.` statement nested inside a use-site block (including a composition block) is
 XESSA1001, not composition. Unused definitions stay inert: a cycle or unknown target inside a
 definition that is never expanded produces no diagnostic and no output.
 
@@ -305,9 +311,11 @@ lowers to the equivalent authored CSS:
 }
 ```
 
-The compiler MUST NOT filter, reorder, merge, deduplicate or rewrite the group's lines, including
-lines contributed by composition. Overrides win
-by the ordinary cascade: the use-site declaration is later at equal specificity (§5.2), including
+The compiler preserves distinct group declarations in authored order. It may omit an earlier exact
+duplicate only when no intervening declaration can affect the same property family; different values,
+dynamic values, block-commented values, wildcard declarations, and fallback chains remain intact
+(ADR-0028). Overrides otherwise win by the ordinary cascade: the use-site declaration is later at
+equal specificity (§5.2), including
 against a group default authored as an inline variant, at every width. `!important` binds per value
 segment (§3.3, §5.4), so a group default carrying `!important` is not beaten by a plain use-site
 declaration. Expansion never changes selector, ancestors, native-rule context, following declarations

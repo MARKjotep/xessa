@@ -13,7 +13,7 @@ import type { Token } from "../types/token.js";
 
 /** True for tokens the grammar treats as insignificant between statements. */
 export function isTrivia(token: Token): boolean {
-  return token.kind === "whitespace" || token.kind === "comment";
+  return token.kind === "whitespace" || token.kind === "comment" || token.kind === "line-comment";
 }
 
 /** True when a token is whitespace (comments are content for boundary trimming). */
@@ -50,7 +50,10 @@ export function skipTriviaAt(tokens: readonly Token[], index: number): number {
 /** Exact source text of the raw range `[start, end)`. */
 export function textOf(tokens: readonly Token[], start: number, end: number): string {
   let text = "";
-  for (let i = start; i < end; i++) text += tokens[i]?.value ?? "";
+  for (let i = start; i < end; i++) {
+    const token = tokens[i];
+    if (token?.kind !== "line-comment") text += token?.value ?? "";
+  }
   return text;
 }
 

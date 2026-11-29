@@ -13,7 +13,7 @@ is an interface to the same compiler.
 
 Xessa is at **v0.1** — implementation complete. **`0.1.5` is the latest published npm version** for
 `@xessa/compiler` and `@xessa/cli` (owner-confirmed); the working tree prepares patch `0.1.6` — see
-[docs/release.md](docs/release.md). The release gate passed: 1,457 tests passed, 2 skipped, and all
+[docs/release.md](docs/release.md). The release gate passed: 1,463 tests passed, 2 skipped, and all
 96 browser tests passed. The VS Code extension is **not on the Marketplace yet**: version `0.1.4`
 is being prepared as a VSIX with Marketplace name `xessaa` and display name `Xessa CSS`. It is an
 MVP with a deliberately small, honest

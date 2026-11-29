@@ -20,6 +20,10 @@ The tokenizer tracks:
 - balanced parentheses and brackets;
 - brace nesting and statement boundaries.
 
+`//` starts a source-only line comment at the beginning of a line or after whitespace and runs to
+the line break. The compiler omits it from generated CSS; the formatter keeps it in CSSX source.
+Because the marker must follow whitespace, URL schemes such as `https://` stay intact.
+
 ### `@` recognition
 
 `@` is only a Xessa construct when it is **not** inside a string, comment, `url(...)` or other

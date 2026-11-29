@@ -52,6 +52,8 @@ export type TokenKind =
   | "whitespace"
   /** A block comment emitted for fidelity and skipped where insignificant. */
   | "comment"
+  /** A `//` line comment; preserved by the source formatter and omitted from CSS output. */
+  | "line-comment"
   /** Zero-width end-of-input marker with an empty value. */
   | "eof";
 

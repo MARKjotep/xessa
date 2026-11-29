@@ -7,16 +7,16 @@
  * tokenizer never throws: malformed input produces recovered tokens plus
  * `XESSA1001` diagnostics and always ends with a single `eof` token.
  *
- * Whitespace runs and block comments become their own tokens so the stream
- * reproduces the source exactly. `@` classification is intentionally absent —
- * see `at-keywords.ts` and the frozen `modifier` JSDoc.
+ * Whitespace runs and comments become their own tokens so the stream reproduces
+ * the source exactly. `@` classification is intentionally absent — see
+ * `at-keywords.ts` and the frozen `modifier` JSDoc.
  */
 
 import type { Diagnostic } from "../types/diagnostics.js";
 import type { Token, TokenKind } from "../types/token.js";
 import { scanAtKeyword } from "./at-keywords.js";
 import { escapeEnd, isIllegalCode, isNameCode, isWhitespaceCode } from "./characters.js";
-import { scanComment } from "./comments.js";
+import { scanComment, scanLineComment } from "./comments.js";
 import { LEXICAL_MESSAGES, illegalCharacterMessage, lexicalError } from "./diagnostics.js";
 import { scanDollarRef } from "./dollar-refs.js";
 import { identEnd, isIdentStartAt, nameEnd } from "./names.js";
@@ -96,6 +96,20 @@ export function scan(source: string, file: string): ScanResult {
         );
       }
       index = comment.end;
+      continue;
+    }
+
+    // Match the editor's line-comment rule: `//` starts a comment at the
+    // beginning of a line or after whitespace. Requiring that boundary leaves
+    // URL schemes such as `https://` intact; url(...) is already one token.
+    if (
+      code === SLASH &&
+      source.charCodeAt(index + 1) === SLASH &&
+      (index === 0 || isWhitespaceCode(source.charCodeAt(index - 1)))
+    ) {
+      const end = scanLineComment(source, index);
+      tokens.push(makeToken("line-comment", source, index, end));
+      index = end;
       continue;
     }
 

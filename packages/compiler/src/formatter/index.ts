@@ -25,7 +25,7 @@
  * - directive blocks (`@setup`, `@variables`, `@runtime`, `@media-types`) hold
  *   one entry per line, and `@group.<name>` definitions and use sites print
  *   like other at-rule blocks with one declaration per line (ADR-0017);
- * - block comments are kept on their own lines, attached to the statement that
+ * - comments are kept on their own lines, attached to the statement that
  *   follows them; comments embedded in values or selectors stay in the raw
  *   slice and are never duplicated;
  * - `@use` specifiers are re-emitted with double quotes (paths are opaque raw
@@ -241,6 +241,9 @@ class Printer {
   }
 
   private isEmbedded(token: Token): boolean {
+    // Line comments are never part of the parsed value: the compiler drops
+    // them, while the formatter keeps them as standalone source comments.
+    if (token.kind === "line-comment") return false;
     for (const range of this.embedded) {
       if (range.start > token.start) return false;
       if (token.start >= range.start && token.end <= range.end) return true;
@@ -549,7 +552,9 @@ export function format(source: string, file: string): FormatResult {
     return Object.freeze({ formatted: source, diagnostics });
   }
 
-  const comments = lexed.tokens.filter((token) => token.kind === "comment");
+  const comments = lexed.tokens.filter(
+    (token) => token.kind === "comment" || token.kind === "line-comment",
+  );
   const printer = new Printer(
     comments,
     embeddedCommentRanges(parsed.ast, lexed.tokens),

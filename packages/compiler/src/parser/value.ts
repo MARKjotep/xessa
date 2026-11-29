@@ -51,7 +51,9 @@ function previousContentIndex(tokens: readonly Token[], index: number): number {
   while (cursor >= 0) {
     const token = tokens[cursor];
     if (token === undefined) return -1;
-    if (token.kind !== "whitespace" && token.kind !== "comment") return cursor;
+    if (token.kind !== "whitespace" && token.kind !== "comment" && token.kind !== "line-comment") {
+      return cursor;
+    }
     cursor--;
   }
   return -1;
@@ -68,7 +70,7 @@ function hasLineBreakBefore(tokens: readonly Token[], index: number): boolean {
       cursor--;
       continue;
     }
-    if (token.kind === "comment") {
+    if (token.kind === "comment" || token.kind === "line-comment") {
       cursor--;
       continue;
     }
@@ -171,7 +173,9 @@ export function endsWithImportant(tokens: readonly Token[], start: number, end: 
 export function buildSegment(tokens: readonly Token[], start: number, end: number): Segment {
   const bounds = trimWhitespace(tokens, start, end);
   const valueTokens = containsDollarRef(tokens, bounds.start, bounds.end)
-    ? Object.freeze(tokens.slice(bounds.start, bounds.end))
+    ? Object.freeze(
+        tokens.slice(bounds.start, bounds.end).filter((token) => token.kind !== "line-comment"),
+      )
     : undefined;
   const important = endsWithImportant(tokens, bounds.start, bounds.end) || undefined;
 

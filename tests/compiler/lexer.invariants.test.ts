@@ -33,6 +33,7 @@ const KNOWN_KINDS: ReadonlySet<string> = new Set([
   "modifier",
   "whitespace",
   "comment",
+  "line-comment",
   "eof",
 ]);
 

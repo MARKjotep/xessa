@@ -216,7 +216,7 @@ describe("groups: deterministic repeat builds", () => {
 });
 
 describe("groups: ADR-0017 semantics the goldens pin", () => {
-  test("same-file keeps every repeated property in authored order (no dedupe, no filter)", async () => {
+  test("same-file keeps distinct repeated property values in authored order", async () => {
     const fixture = cases.find((candidate) => candidate.name === "same-file");
     if (fixture === undefined) throw new Error("same-file fixture is missing");
     const result = await compileCase(fixture);

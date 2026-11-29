@@ -21,8 +21,8 @@ import type {
  * Expansion half of reusable declaration groups (ADR-0017, plan G3).
  *
  * A use site is replaced in place by the group's defaults (definition order)
- * followed by the use-site block (authored order); nothing is filtered,
- * reordered or deduplicated. Defaults resolve `$refs` in the defining module and
+ * followed by the use-site block (authored order); only safe exact duplicates
+ * are removed. Defaults resolve `$refs` in the defining module and
  * overrides in the consumer, unknown/ambiguous groups and `@runtime` defaults are
  * XESSA2001 with exactly that construct omitted, and expanded spans stay
  * authored. Grammar lives in `groups.parser.test.ts`, collection/visibility in
@@ -158,7 +158,8 @@ describe("groups: expansion is a splice at the authored position", () => {
       "padding: 20px",
       "color: navy",
     ]);
-    // Invariant 3: no filter, no dedupe. Both `padding` lines are present.
+    // Distinct values remain; safe exact deduplication never removes the
+    // default needed to preserve the use site's ordinary cascade.
     expect(declarations).toContain("padding: 12px");
     expect(declarations).toContain("padding: 20px");
     // Spans stay authored: defaults point at the definition, overrides at the
@@ -181,6 +182,57 @@ describe("groups: expansion is a splice at the authored position", () => {
     expect(result.diagnostics).toEqual([]);
     expect(result.css).toBe(
       ".panel{padding:12px;border-radius:8px;color:black;padding:20px;color:navy;}",
+    );
+  });
+
+  test("a safe exact group override keeps only its most-derived declaration", async () => {
+    const source = [
+      "@group.card {",
+      "  color: red;",
+      "  padding: 1rem;",
+      "}",
+      ".panel {",
+      "  @group.card {",
+      "    color: red;",
+      "  }",
+      "}",
+      "",
+    ].join("\n");
+    const expanded = await expandSource(source);
+    const result = await buildProject({ [`${WORKSPACE}/entry.cssx`]: source }, WORKSPACE);
+
+    expect(expanded.diagnostics).toEqual([]);
+    expect(
+      onlyRule(expanded.ir).declarations.map(
+        (declaration) => `${declaration.property}: ${declaration.value}`,
+      ),
+    ).toEqual(["padding: 1rem", "color: red"]);
+    expect(onlyRule(expanded.ir).declarations[1]?.span.start).toBe(
+      source.lastIndexOf("color: red"),
+    );
+    expect(result.diagnostics).toEqual([]);
+    expect(result.css).toBe(".panel{padding:1rem;color:red;}");
+  });
+
+  test("exact duplicate removal keeps same-family fallback chains", async () => {
+    const source = [
+      "@group.flex {",
+      "  display: -webkit-box;",
+      "  color: red;",
+      "  display: flex;",
+      "}",
+      ".panel {",
+      "  @group.flex {",
+      "    display: -webkit-box;",
+      "  }",
+      "}",
+      "",
+    ].join("\n");
+    const result = await buildProject({ [`${WORKSPACE}/entry.cssx`]: source }, WORKSPACE);
+
+    expect(result.diagnostics).toEqual([]);
+    expect(result.css).toBe(
+      ".panel{display:-webkit-box;color:red;display:flex;display:-webkit-box;}",
     );
   });
 
@@ -348,6 +400,43 @@ describe("groups: token attribution across modules", () => {
     // The entry's identically named `$pad` must not leak into the default.
     expect(result.css).toBe(".panel{padding:12px;margin:40px;}");
     expect(result.css).not.toContain("padding: 40px");
+  });
+
+  test("identical raw $refs are not deduplicated across module scopes", async () => {
+    const root = `${WORKSPACE}/duplicate-token-scopes`;
+    const entry = `${root}/entry.cssx`;
+    const definer = `${root}/definer.cssx`;
+    const entrySource = [
+      '@use "./definer.cssx" styles;',
+      "@variables {",
+      "  pad: 40px;",
+      "}",
+      "@group.card {",
+      "  @group.base {",
+      "    margin: $pad;",
+      "  }",
+      "}",
+      ".panel {",
+      "  @group.card {",
+      "    margin: $pad;",
+      "  }",
+      "}",
+      "",
+    ].join("\n");
+    const definerSource = [
+      "@variables {",
+      "  pad: 8px;",
+      "}",
+      "@group.base {",
+      "  margin: $pad;",
+      "}",
+      "",
+    ].join("\n");
+
+    const result = await buildProject({ [entry]: entrySource, [definer]: definerSource }, root);
+
+    expect(result.diagnostics).toEqual([]);
+    expect(result.css).toBe(".panel{margin:8px;margin:40px;margin:40px;}");
   });
 
   test("a @runtime reference in a use-site block registers its custom property", async () => {
@@ -702,10 +791,10 @@ describe("groups: composition inside definitions (ADR-0025)", () => {
     const result = await buildProject({ [`${WORKSPACE}/entry.cssx`]: source }, WORKSPACE);
 
     expect(result.diagnostics).toEqual([]);
-    // Every composed line and every override stays in authored order; nothing is
-    // deduplicated even though `base` is composed twice.
+    // The repeated exact `color: black` is removed because the intervening
+    // padding/margin families cannot affect it; distinct values stay ordered.
     expect(result.css).toBe(
-      ".panel{padding:12px;color:black;padding:16px;margin:0;padding:12px;color:black;color:navy;padding:20px;}",
+      ".panel{padding:12px;padding:16px;margin:0;padding:12px;color:black;color:navy;padding:20px;}",
     );
   });
 
