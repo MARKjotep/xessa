@@ -1,0 +1,17 @@
+@keyframes pulse {
+  from {
+    opacity: 0.5;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.kit-button {
+  color: #155e75;
+  padding: 0.75rem 1rem;
+}
+.demo-page {
+  color: #155e75;
+  animation-name: pulse;
+  border-radius: 0.5rem;
+}

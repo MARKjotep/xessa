@@ -235,6 +235,7 @@ them unqualified or under a namespace; `$ns.member` addresses the namespace.
 ```xessa
 @use "./tokens.cssx";              // unqualified: $spacing, $radius
 @use "./layout.cssx" as layout;    // namespaced: $layout.gutter
+@use "@acme/design-tokens" as design; // installed package: $design.brand
 
 @variables {
   gap: $layout.gutter;
@@ -549,13 +550,51 @@ merged modules are not conflicts — both blocks emit and CSS cascade order deci
 - Style-imported modules do not emit their own artifacts in the importing build. A module-only file
   marks itself `@setup { module: true; }`, which suppresses its own CSS, map and declarations unless
   those keys are authored explicitly.
-- Imports are relative, workspace-contained and non-executable. Cycles through any `@use` edge are
-  `XESSA2001` at the edge that closes the cycle.
+- Relative imports are workspace-contained. Bare imports resolve installed packages within
+  workspace `node_modules` ancestors and obey the package's `exports` map. Package exports must
+  select `.cssx` files; resolution does not fetch packages or execute code. See
+  [CSSX package imports](#29-cssx-package-imports). Cycles through any `@use` edge are `XESSA2001`
+  at the edge that closes the cycle.
 
 The portfolio example's import graph is documented in
 [`examples/portfolio/README.md`](../examples/portfolio/README.md).
 
-### 2.9 `!important` is per value segment
+### 2.9 CSSX package imports
+
+Install the package with your package manager, then use its exported CSSX entry by package name.
+Xessa only resolves files already present in `node_modules`; it never contacts a registry.
+
+```cssx
+@use "@acme/design-system" as design;       // package root, tokens only
+@use "@acme/design-system/button" styles;    // exact subpath, tokens and rules
+```
+
+Package authors expose CSSX sources with `exports`. The `xessa` condition is preferred, followed
+by `default`, so the same package can provide a JavaScript entry to other tools:
+
+```json
+{
+  "exports": {
+    ".": { "xessa": "./src/index.cssx", "default": "./dist/index.js" },
+    "./button": { "xessa": "./src/button.cssx", "default": "./dist/button.js" }
+  }
+}
+```
+
+Only exact export keys and string or `xessa`/`default` condition targets are supported. Wildcards,
+arrays, arbitrary Node conditions, unexported paths and selected targets that do not end in
+`.cssx` produce `XESSA2001` at the `@use` statement. If `exports` is absent, consumers may import
+an explicit `.cssx` subpath; package-root imports require an explicit export. Resolution searches
+the nearest `node_modules` ancestor up to the workspace root and rejects canonical symlink targets
+that leave the workspace. Yarn Plug'n'Play is not supported.
+
+Compiler results keep CSSX module files in `dependencies`; package manifests that control export
+selection appear separately in `watchDependencies`. The CLI watcher monitors those manifests and
+rebuilds affected consumers when an export changes.
+
+See the CLI-buildable [`package-consumer` example](../examples/package-consumer/README.md).
+
+### 2.10 `!important` is per value segment
 
 `!important` belongs to the segment it terminates. It is never copied to another inline variant
 ([ADR-0003](decisions/ADR-0003-important-per-segment.md)):

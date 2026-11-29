@@ -40,6 +40,7 @@ is no legacy extension alias, dual registration or migration path in v0.1.
 
 | Limitation | Detail |
 |---|---|
+| Package import subset | `@use` resolves locally installed `node_modules` packages only. `package.json` `exports` supports exact keys and direct strings or `xessa`/`default` conditions; wildcard maps, arrays, Yarn Plug'n'Play and non-`.cssx` targets are unsupported. See [ADR-0026](decisions/ADR-0026-cssx-package-imports.md). |
 | Project output mirrors the workspace path | With `include: ["src/**/*.cssx"]` and `output.cssDir: "dist/styles"`, `src/deep/widget.cssx` becomes `dist/styles/src/deep/widget.css`. The `src/` segment is repeated. File-level `@setup` directories are exact and do not have this issue. |
 | No CLI path overrides | Only `--minify`/`--no-minify` override output. `--css-dir`-style flags are not implemented; path overrides remain an API-only concept. |
 | `compileProject` does not read config | It accepts `output`/`naming`/`media`/`projectRoot`; `xessa.config.json` loading belongs to the CLI. Programmatic users must load and map the file themselves. |

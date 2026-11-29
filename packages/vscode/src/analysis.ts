@@ -9,13 +9,14 @@
  * throwing into the editor.
  */
 
-import { compile, parse } from "../../compiler/src/index.js";
+import { buildModuleGraph, compile, createNodeHost, parse } from "../../compiler/src/index.js";
 import type {
   BlockItem,
   ConditionalBlock,
   Declaration,
   Diagnostic,
   MediaGroupingMode,
+  ModuleGraph,
   NativeAtRule,
   OutputOptions,
   Rule,
@@ -28,7 +29,7 @@ import type { GroupVisibility } from "./groups.js";
 import { collectGroupVisibility } from "./groups.js";
 import type { KeyframeVisibility } from "./keyframes.js";
 import { collectKeyframeVisibility } from "./keyframes.js";
-import { dirnamePath, joinPath } from "./paths.js";
+import { dirnamePath, joinPath, normalizePath } from "./paths.js";
 import type { Position, Range } from "./positions.js";
 import { computeLineStarts, positionAt, rangeAt } from "./positions.js";
 
@@ -211,6 +212,7 @@ export interface CompileSummary {
   readonly types?: string;
   readonly classes: Readonly<Record<string, string>>;
   readonly dependencies: readonly string[];
+  readonly watchDependencies: readonly string[];
   readonly problems: readonly AnalysisProblem[];
   /** Present when the compiler threw; the document keeps parse diagnostics. */
   readonly error?: string;
@@ -240,6 +242,10 @@ export interface AnalyzeOptions {
   readonly mediaGrouping?: MediaGroupingMode;
   /** Run `compile` after parsing. Default `true`. */
   readonly compile?: boolean;
+  /** Compiler-resolved module edges used by the navigation-facing analysis. */
+  readonly resolvedGraph?: ModuleGraph;
+  /** Canonical root module key corresponding to `resolvedGraph`. */
+  readonly resolvedEntry?: string;
 }
 
 /**
@@ -698,13 +704,19 @@ function collectImports(
   ast: Stylesheet,
   source: SourceText,
   options: AnalyzeOptions,
+  moduleFile: string,
 ): readonly ImportedModule[] {
   const imports: ImportedModule[] = [];
   for (const item of ast.items) {
     if (item.kind !== "use") continue;
     const specifier = item.path;
     const alias = item.alias ?? moduleAlias(item);
-    const absolute = joinPath(dirnamePath(source.path), specifier);
+    const resolved = options.resolvedGraph?.modules
+      .get(moduleFile)
+      ?.resolvedImports.find(
+        (entry) => entry.path === item.path && entry.styles === (item.styles === true),
+      );
+    const absolute = resolved?.target ?? joinPath(dirnamePath(source.path), specifier);
     let tokens: readonly TokenSymbol[] = [];
     if (options.readModule !== undefined) {
       let text: string | undefined;
@@ -882,6 +894,7 @@ export function analyzeText(source: SourceText, options: AnalyzeOptions = {}): A
   const file = source.file ?? source.path;
   const parsed = parse(source.text, { file });
   const prefix = resolvePrefix(parsed.ast, options.prefix, options.namingStrategy);
+  const resolvedGraph = options.resolvedGraph;
   return {
     file,
     path: source.path,
@@ -898,14 +911,25 @@ export function analyzeText(source: SourceText, options: AnalyzeOptions = {}): A
     ],
     mediaAliases: resolveMediaAliases(parsed.ast, lineStarts, options.media),
     tokens: collectTokens(parsed.ast, lineStarts, file, undefined),
-    imports: collectImports(parsed.ast, source, options),
+    imports: collectImports(parsed.ast, source, options, options.resolvedEntry ?? source.path),
     groups: collectGroupVisibility(
-      { file: source.path, ast: parsed.ast, lineStarts },
+      { file: options.resolvedEntry ?? source.path, ast: parsed.ast, lineStarts },
       options.readModule,
+      resolvedGraph === undefined
+        ? undefined
+        : (file, specifier) => resolveEditorImport(resolvedGraph, file, specifier, true),
     ),
     keyframes: collectKeyframeVisibility(
-      { file: source.path, ast: parsed.ast, text: source.text, lineStarts },
+      {
+        file: options.resolvedEntry ?? source.path,
+        ast: parsed.ast,
+        text: source.text,
+        lineStarts,
+      },
       options.readModule,
+      resolvedGraph === undefined
+        ? undefined
+        : (file, specifier) => resolveEditorImport(resolvedGraph, file, specifier, true),
     ),
     settings: collectSettings(parsed.ast, lineStarts),
     prefix,
@@ -945,12 +969,14 @@ export async function compileSource(
       ...(result.types === undefined ? {} : { types: result.types }),
       classes: result.classes,
       dependencies: result.dependencies,
+      watchDependencies: result.watchDependencies,
       problems,
     };
   } catch (error) {
     return {
       classes: Object.freeze(Object.create(null)) as Readonly<Record<string, string>>,
       dependencies: [],
+      watchDependencies: [],
       problems: [],
       error: error instanceof Error ? error.message : String(error),
     };
@@ -977,7 +1003,13 @@ export async function analyzeDocument(
   source: SourceText,
   options: AnalyzeOptions = {},
 ): Promise<DocumentState> {
-  const analysis = analyzeText(source, options);
+  const resolved = await resolveEditorGraph(source, options);
+  const analysis = analyzeText(source, {
+    ...options,
+    ...(resolved === undefined
+      ? {}
+      : { resolvedGraph: resolved.graph, resolvedEntry: resolved.entry }),
+  });
   if (options.compile === false) return { analysis };
 
   const compiled = await compileSource(source, options, analysis.prefix);
@@ -993,6 +1025,55 @@ export async function analyzeDocument(
     analysis: { ...analysis, problems: merged },
     compiled,
   };
+}
+
+async function resolveEditorGraph(
+  source: SourceText,
+  options: AnalyzeOptions,
+): Promise<{ readonly graph: ModuleGraph; readonly entry: string } | undefined> {
+  const parsed = parse(source.text, { file: source.file ?? source.path });
+  if (!parsed.ast.items.some((item) => item.kind === "use")) return undefined;
+  try {
+    const workspaceRoot = normalizePath(options.workspaceRoot ?? dirnamePath(source.path));
+    const host = createNodeHost(workspaceRoot);
+    const entryPath = source.path.startsWith("/")
+      ? normalizePath(source.path)
+      : joinPath(workspaceRoot, source.path);
+    const entry = normalizePath(host.canonicalize(entryPath));
+    const sameEntry = (path: string): boolean => normalizePath(host.canonicalize(path)) === entry;
+    const sourceHost = {
+      ...host,
+      async readFile(path: string): Promise<string> {
+        return sameEntry(path) ? source.text : host.readFile(path);
+      },
+      async fileExists(path: string): Promise<boolean> {
+        return sameEntry(path) || host.fileExists(path);
+      },
+    };
+    const graph = await buildModuleGraph([entryPath], sourceHost, {
+      file: source.file ?? source.path,
+      workspaceRoot,
+    });
+    return { graph, entry };
+  } catch {
+    return undefined;
+  }
+}
+
+function resolveEditorImport(
+  graph: ModuleGraph,
+  file: string,
+  specifier: string,
+  styles: boolean,
+): string | undefined {
+  const target = graph.modules
+    .get(normalizePath(file))
+    ?.resolvedImports.find((edge) => edge.path === specifier && edge.styles === styles)?.target;
+  if (target !== undefined) return target;
+  if (specifier.startsWith("./") || specifier.startsWith("../")) {
+    return joinPath(dirnamePath(file), specifier);
+  }
+  return undefined;
 }
 
 /** All `$` references in every declaration and token value of the document. */

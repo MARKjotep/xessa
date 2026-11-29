@@ -110,6 +110,8 @@ export type {
 } from "./types/result.js";
 export type { Span } from "./types/span.js";
 export type { Token, TokenKind } from "./types/token.js";
+export { buildModuleGraph } from "./resolver/index.js";
+export type { ModuleGraph, ModuleRecord, ResolvedModuleImport } from "./resolver/index.js";
 
 /** Tokenize Xessa source into a lossless token stream plus lexical diagnostics. */
 export { tokenize };
@@ -531,6 +533,9 @@ function compileEntry(input: CompileEntryInput): CompileResult {
     dependencies: Object.freeze(
       dependenciesForEntry(input.graph, input.entryKey, input.workspaceRoot),
     ),
+    watchDependencies: Object.freeze(
+      watchDependenciesForEntry(input.graph, input.entryKey, input.workspaceRoot),
+    ),
   });
 }
 
@@ -828,6 +833,31 @@ function dependenciesForEntry(
     .sort();
 }
 
+/** Workspace-relative package manifests consulted by one entry's reachable modules. */
+function watchDependenciesForEntry(
+  graph: ModuleGraph,
+  entryKey: string,
+  workspaceRoot: string,
+): string[] {
+  const reachable = new Set<string>();
+  const manifests = new Set<string>();
+  const queue = [entryKey];
+  while (queue.length > 0) {
+    const file = queue.shift() as string;
+    if (reachable.has(file)) continue;
+    reachable.add(file);
+    const record = graph.modules.get(file);
+    if (record === undefined) continue;
+    for (const manifest of record.resolutionDependencies) manifests.add(manifest);
+    for (const dependency of record.dependencies) queue.push(dependency);
+  }
+
+  return [...manifests]
+    .map((file) => relativePath(workspaceRoot, file))
+    .filter((path) => !isAbsolutePath(path) && path !== ".." && !path.startsWith("../"))
+    .sort();
+}
+
 /**
  * Caller-facing diagnostics for a source compiled without `@use`.
  *
@@ -881,6 +911,7 @@ function emptyCompileResult(diagnostics: readonly Diagnostic[] = []): CompileRes
     classes,
     diagnostics: Object.freeze([...diagnostics]),
     dependencies: Object.freeze([]),
+    watchDependencies: Object.freeze([]),
   });
 }
 

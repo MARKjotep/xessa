@@ -51,6 +51,53 @@ export function isWithinWorkspace(root: string, target: string): boolean {
   return candidate === base || candidate.startsWith(`${base}/`);
 }
 
+/** Classify an @use string as a relative file path or a safe bare package request. */
+export function parsePackageSpecifier(specifier: string):
+  | { readonly kind: "relative" }
+  | {
+      readonly kind: "package";
+      readonly specifier: string;
+      readonly packageName: string;
+      readonly subpath?: string;
+    }
+  | { readonly kind: "invalid"; readonly reason: string } {
+  if (specifier.startsWith("./") || specifier.startsWith("../")) return { kind: "relative" };
+  if (specifier.startsWith("/") || specifier.includes("\\") || /^[A-Za-z]:/.test(specifier)) {
+    return { kind: "invalid", reason: "absolute paths are not package specifiers" };
+  }
+
+  const segments = specifier.split("/");
+  let packageName: string;
+  let subpathSegments: string[];
+  if (specifier.startsWith("@")) {
+    if (
+      segments.length < 2 ||
+      !/^@[a-z0-9._-]+$/.test(segments[0] ?? "") ||
+      !/^[a-z0-9._-]+$/.test(segments[1] ?? "")
+    ) {
+      return { kind: "invalid", reason: "scoped package names must use the form @scope/name" };
+    }
+    packageName = `${segments[0]}/${segments[1]}`;
+    subpathSegments = segments.slice(2);
+  } else {
+    if (!/^[a-z0-9._-]+$/.test(segments[0] ?? "")) {
+      return { kind: "invalid", reason: "the package name is malformed" };
+    }
+    packageName = segments[0] ?? "";
+    subpathSegments = segments.slice(1);
+  }
+  if (subpathSegments.some((segment) => segment === "" || segment === "." || segment === "..")) {
+    return {
+      kind: "invalid",
+      reason: "package subpaths cannot contain empty, dot, or traversal segments",
+    };
+  }
+  const subpath = subpathSegments.length === 0 ? undefined : subpathSegments.join("/");
+  return subpath === undefined
+    ? { kind: "package", specifier, packageName }
+    : { kind: "package", specifier, packageName, subpath };
+}
+
 function trimTrailingSlash(path: string): string {
   if (path === "/") return path;
   return path.endsWith("/") ? path.slice(0, -1) : path;

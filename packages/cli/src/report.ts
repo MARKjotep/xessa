@@ -47,6 +47,8 @@ export interface EntryReport {
   readonly file: string;
   /** Workspace-relative POSIX paths of reachable modules, excluding the entry. */
   readonly dependencies: readonly string[];
+  /** Workspace-relative package manifests used while resolving the dependencies. */
+  readonly watchDependencies: readonly string[];
   /** Planned artifacts in planner order. */
   readonly outputs: readonly OutputRecord[];
   /** Positioned diagnostics for this entry and its modules. */
@@ -85,6 +87,7 @@ export interface JsonOutputFile {
 export interface JsonEntry {
   readonly file: string;
   readonly dependencies: readonly string[];
+  readonly watchDependencies: readonly string[];
   readonly outputs: readonly JsonOutputFile[];
   readonly diagnostics: readonly CliDiagnostic[];
 }

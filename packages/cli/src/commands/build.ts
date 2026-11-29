@@ -239,6 +239,7 @@ export async function executeBuild(options: ExecuteBuildOptions): Promise<Execut
 
   const mutableOutputs = new Map<string, MutableOutput[]>();
   const dependencies = new Map<string, readonly string[]>();
+  const watchDependencies = new Map<string, readonly string[]>();
   const successfulSources = new Set<string>();
   let stale = false;
 
@@ -250,6 +251,7 @@ export async function executeBuild(options: ExecuteBuildOptions): Promise<Execut
     if (plan !== undefined) raw.push(...plan.diagnostics);
     rawByEntry.set(entry, dedupeRaw(raw));
     dependencies.set(entry, result?.dependencies ?? []);
+    watchDependencies.set(entry, result?.watchDependencies ?? []);
 
     const outputs: MutableOutput[] = [];
     for (const planned of plan?.plan.outputs ?? []) {
@@ -369,6 +371,7 @@ export async function executeBuild(options: ExecuteBuildOptions): Promise<Execut
   const entryReports: EntryReport[] = entries.map((entry) => ({
     file: entry,
     dependencies: dependencies.get(entry) ?? [],
+    watchDependencies: watchDependencies.get(entry) ?? [],
     outputs: (mutableOutputs.get(entry) ?? []).map(toOutputRecord),
     diagnostics: positionedByEntry.get(entry) ?? [],
   }));
@@ -429,6 +432,7 @@ export function toJsonReport(report: BuildReport): JsonBuildReport {
     entries: report.entries.map((entry) => ({
       file: entry.file,
       dependencies: entry.dependencies,
+      watchDependencies: entry.watchDependencies,
       outputs: entry.outputs.map((output) => ({
         kind: output.kind,
         path: output.path,

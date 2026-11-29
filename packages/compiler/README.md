@@ -44,7 +44,7 @@ Sources are organized by top-level directives:
 | Directive       | Purpose                                                                                       |
 | --------------- | --------------------------------------------------------------------------------------------- |
 | `@setup`        | File-level output, prefix, minification and module settings. Top-level only.                   |
-| `@use`          | Import another `.cssx` module as a token namespace, with `styles` to merge its rules and groups. |
+| `@use`          | Import a relative module or installed package as a token namespace, with `styles` to merge its rules and groups. |
 | `@variables`    | Compile-time variables, substituted and erased at build time.                                  |
 | `@runtime`      | Runtime tokens emitted as CSS custom properties (themeable without recompiling).               |
 | `@media-types`  | File-level media alias definitions or overrides.                                               |
@@ -62,6 +62,7 @@ Canonical example:
   prefix: "ui";
 }
 @use "./theme.cssx" as theme;
+@use "@acme/design-system/button" styles;
 @variables {
   spacing: 12px;
 }
@@ -131,6 +132,7 @@ filesystem host.
 | `classes`       | Authored→emitted class table with null-prototype safety semantics.              |
 | `diagnostics`   | Errors and warnings in source order, each with a stable code and span.          |
 | `dependencies`  | Workspace-relative POSIX paths of every module the source depends on.           |
+| `watchDependencies` | Workspace-relative package manifests used to resolve installed package imports. |
 
 ## Diagnostics
 

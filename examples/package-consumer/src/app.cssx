@@ -1,0 +1,10 @@
+@use "@acme/kit" as kit;
+@use "@acme/kit/button" styles;
+
+.page {
+  color: $kit.brand;
+  animation-name: $keyframes.pulse;
+  @group.action {
+
+  }
+}

@@ -11,6 +11,7 @@
       "dependencies": [
         "src/tokens/theme.cssx"
       ],
+      "watchDependencies": [],
       "outputs": [
         {
           "kind": "css",
@@ -38,6 +39,7 @@
       "dependencies": [
         "src/tokens/theme.cssx"
       ],
+      "watchDependencies": [],
       "outputs": [
         {
           "kind": "css",

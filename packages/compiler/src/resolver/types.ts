@@ -32,12 +32,24 @@ export interface ResolvedImport {
   readonly specifier: string;
   /** Canonical target path when resolution succeeded. */
   readonly target?: string;
+  /** Canonical package.json consulted to resolve this package import. */
+  readonly manifest?: string;
   /**
    * `true` when the import carried the `styles` clause, so the edge also merges
    * the target's rules into the importing build (ADR-0014). Token-only imports
    * are `false`.
    */
   readonly styles: boolean;
+}
+
+/** Publicly readable import edge for editor consumers of a resolved graph. */
+export interface ResolvedModuleImport {
+  /** Raw specifier text stored on the parsed `@use` node. */
+  readonly path: string;
+  /** Whether this edge merges CSS rules and groups. */
+  readonly styles: boolean;
+  /** Canonical target when resolution succeeded. */
+  readonly target?: string;
 }
 
 /** The two symbol spaces a Xessa module can export. */
@@ -209,6 +221,10 @@ export interface ModuleRecord {
    * Failed imports are reported as diagnostics and omitted.
    */
   readonly dependencies: readonly string[];
+  /** Resolved imports in authored `@use` order, including broken edges. */
+  readonly resolvedImports: readonly ResolvedModuleImport[];
+  /** Canonical package manifests consulted by this module's package imports. */
+  readonly resolutionDependencies: readonly string[];
   /**
    * Canonical paths imported with the `styles` clause, deduplicated in
    * first-authored `@use` order (ADR-0014). These modules contribute their rules

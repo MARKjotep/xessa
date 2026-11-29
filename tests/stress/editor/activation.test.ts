@@ -63,16 +63,15 @@ describe("controller activation loop", () => {
     // Every cycle registers exactly the same handlers: no accumulation, no
     // silent skip after the first one.
     expect(deltas.every((delta) => delta === deltas[0])).toBe(true);
-    // 32 tracked disposables: output channel, status bar, diagnostic collection,
-    // decoration type, 10 language providers, 6 commands, 8 workspace listeners
-    // and 3 window listeners. (The preview content provider is the 33rd entry of
-    // `disposables` and owns no fake API.)
-    expect(deltas[0]).toBe(32);
+    // 36 tracked disposables: the prior 32 registrations plus one package
+    // watcher and its three event subscriptions. (The preview content provider
+    // remains the extra entry in `disposables` and owns no fake API.)
+    expect(deltas[0]).toBe(36);
     // The ExtensionContext contract collects the disposables the host will
     // dispose on deactivate, so this array grows by `disposables.length` per
     // activation; recorded, not asserted as a leak (a real host activates once).
-    expect(subscriptionGrowth[0]).toBe(33);
-    expect(subscriptionGrowth[CYCLES - 1]).toBe(33 * CYCLES);
+    expect(subscriptionGrowth[0]).toBe(37);
+    expect(subscriptionGrowth[CYCLES - 1]).toBe(37 * CYCLES);
     expect(rejections).toEqual([]);
   });
 
@@ -116,6 +115,10 @@ describe("controller activation loop", () => {
       "workspace.onDidChangeWorkspaceFolders": 1,
       "workspace.onDidGrantWorkspaceTrust": 1,
       "workspace.onDidChangeConfiguration": 1,
+      "workspace.createFileSystemWatcher": 1,
+      "workspace.fileSystemWatcher.onDidChange": 1,
+      "workspace.fileSystemWatcher.onDidCreate": 1,
+      "workspace.fileSystemWatcher.onDidDelete": 1,
       "window.onDidChangeActiveTextEditor": 1,
       "window.onDidChangeVisibleTextEditors": 1,
       "window.onDidChangeTextEditorSelection": 1,
@@ -132,7 +135,7 @@ describe("controller activation loop", () => {
     second.activate();
     // Disposing the retired controller twice must not disturb the live one.
     first.dispose();
-    expect(host.live()).toBe(32);
+    expect(host.live()).toBe(36);
     second.dispose();
     expect(host.live()).toBe(0);
   });

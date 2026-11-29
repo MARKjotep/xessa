@@ -139,6 +139,12 @@ export function createFakeVscodeHost(): FakeVscodeHost {
     getWorkspaceFolder: () => undefined,
     openTextDocument: async () => undefined,
     registerTextDocumentContentProvider: register("workspace.registerTextDocumentContentProvider"),
+    createFileSystemWatcher: () => ({
+      onDidChange: register("workspace.fileSystemWatcher.onDidChange"),
+      onDidCreate: register("workspace.fileSystemWatcher.onDidCreate"),
+      onDidDelete: register("workspace.fileSystemWatcher.onDidDelete"),
+      dispose: track("workspace.createFileSystemWatcher").dispose,
+    }),
     onDidOpenTextDocument: register("workspace.onDidOpenTextDocument"),
     onDidChangeTextDocument: register("workspace.onDidChangeTextDocument"),
     onDidSaveTextDocument: register("workspace.onDidSaveTextDocument"),

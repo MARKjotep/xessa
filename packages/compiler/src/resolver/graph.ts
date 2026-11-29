@@ -17,7 +17,12 @@ import { collectGroups, visibleGroups } from "./groups.js";
 import type { GroupSource } from "./groups.js";
 import { collectKeyframes, visibleKeyframes } from "./keyframes.js";
 import type { KeyframeSource } from "./keyframes.js";
-import { decodeCssString, isWithinWorkspace, normalizePosixPath } from "./paths.js";
+import {
+  decodeCssString,
+  isWithinWorkspace,
+  normalizePosixPath,
+  parsePackageSpecifier,
+} from "./paths.js";
 import { unqualifiedReferenceNames } from "./references.js";
 import { buildScopes, collectLocalSymbols } from "./scopes.js";
 import type { LocalSymbols } from "./scopes.js";
@@ -34,6 +39,7 @@ interface LoadedModule {
   readonly file: string;
   readonly ast: Stylesheet;
   readonly imports: readonly ResolvedImport[];
+  readonly resolutionDependencies: readonly string[];
 }
 
 /**
@@ -120,6 +126,12 @@ export async function resolveModuleGraph(
       file,
       ast: module.ast,
       dependencies: dependencyTargets(module.imports).filter((target) => loaded.has(target)),
+      resolvedImports: module.imports.map((dependency) => ({
+        path: dependency.item.path,
+        styles: dependency.styles,
+        ...(dependency.target === undefined ? {} : { target: dependency.target }),
+      })),
+      resolutionDependencies: module.resolutionDependencies,
       styleDependencies: keyframeSources.get(file)?.styleDependencies ?? [],
       importedBy,
       compileScope: scope.compileScope,
@@ -202,12 +214,28 @@ async function loadModules(
     for (const diagnostic of parsed.diagnostics) report(diagnostic);
 
     const imports: ResolvedImport[] = [];
+    const resolutionDependencies = new Set<string>();
     for (const item of parsed.ast.items) {
       if (item.kind !== "use") continue;
-      imports.push(await resolveImport(item, file, host, workspaceRoot, canonicalRoot, report));
+      imports.push(
+        await resolveImport(
+          item,
+          file,
+          host,
+          workspaceRoot,
+          canonicalRoot,
+          resolutionDependencies,
+          report,
+        ),
+      );
     }
 
-    loaded.set(file, { file, ast: parsed.ast, imports });
+    loaded.set(file, {
+      file,
+      ast: parsed.ast,
+      imports,
+      resolutionDependencies: [...resolutionDependencies].sort(comparePaths),
+    });
     for (const imported of imports) {
       if (imported.target !== undefined) schedule(imported.target);
     }
@@ -231,6 +259,7 @@ async function resolveImport(
   host: ModuleHost,
   workspaceRoot: string,
   canonicalRoot: string,
+  resolutionDependencies: Set<string>,
   report: (diagnostic: Diagnostic) => void,
 ): Promise<ResolvedImport> {
   const specifier = decodeCssString(item.path);
@@ -241,7 +270,37 @@ async function resolveImport(
     return { item, specifier, styles };
   }
 
-  const lexical = normalizePosixPath(host.resolvePath(importer, specifier));
+  const packageSpecifier = parsePackageSpecifier(specifier);
+  if (packageSpecifier.kind === "invalid") {
+    report(
+      error(
+        "XESSA2001",
+        `Invalid package import "${specifier}": ${packageSpecifier.reason}.`,
+        item.span,
+      ),
+    );
+    return { item, specifier, styles };
+  }
+
+  const packageTarget =
+    packageSpecifier.kind === "package"
+      ? await resolvePackageTarget(
+          packageSpecifier,
+          importer,
+          host,
+          workspaceRoot,
+          canonicalRoot,
+          item.span,
+          report,
+          resolutionDependencies,
+        )
+      : undefined;
+  const lexical =
+    packageSpecifier.kind === "package"
+      ? packageTarget?.target
+      : normalizePosixPath(host.resolvePath(importer, specifier));
+  const manifest = packageTarget?.manifest;
+  if (lexical === undefined) return { item, specifier, styles };
   if (!isWithinWorkspace(workspaceRoot, lexical)) {
     report(
       error(
@@ -277,7 +336,137 @@ async function resolveImport(
     return { item, specifier, styles };
   }
 
-  return { item, specifier, target: canonical, styles };
+  return {
+    item,
+    specifier,
+    target: canonical,
+    styles,
+    ...(manifest === undefined ? {} : { manifest }),
+  };
+}
+
+type PackageSpecifier = Extract<ReturnType<typeof parsePackageSpecifier>, { kind: "package" }>;
+
+/** Resolve an installed package's public CSSX entry without evaluating package code. */
+async function resolvePackageTarget(
+  request: PackageSpecifier,
+  importer: string,
+  host: ModuleHost,
+  workspaceRoot: string,
+  canonicalRoot: string,
+  span: Span,
+  report: (diagnostic: Diagnostic) => void,
+  resolutionDependencies: Set<string>,
+): Promise<{ readonly target?: string; readonly manifest?: string }> {
+  const fail = (message: string): { readonly manifest?: string } => {
+    report(
+      error("XESSA2001", `Cannot resolve package import "${request.specifier}": ${message}.`, span),
+    );
+    return {};
+  };
+  const importerDir = importer.slice(0, Math.max(importer.lastIndexOf("/"), 0)) || "/";
+  const root = normalizePosixPath(workspaceRoot);
+  let directory = normalizePosixPath(importerDir);
+  let packageRoot: string | undefined;
+  let manifestPath: string | undefined;
+
+  while (isWithinWorkspace(root, directory)) {
+    const candidate = normalizePosixPath(
+      host.resolvePath(`${directory}/__xessa__.cssx`, `node_modules/${request.packageName}`),
+    );
+    if (!isWithinWorkspace(root, candidate))
+      return fail("the package candidate leaves the workspace root");
+    const canonicalCandidate = normalizePosixPath(host.canonicalize(candidate));
+    if (!isWithinWorkspace(canonicalRoot, canonicalCandidate))
+      return fail(
+        `the package path escapes the workspace root through "${candidate}" -> "${canonicalCandidate}"`,
+      );
+    const candidateManifest = normalizePosixPath(
+      host.resolvePath(`${candidate}/__xessa__.cssx`, "package.json"),
+    );
+    const canonicalManifest = normalizePosixPath(host.canonicalize(candidateManifest));
+    if (
+      !isWithinWorkspace(canonicalRoot, canonicalManifest) ||
+      !isWithinWorkspace(canonicalCandidate, canonicalManifest)
+    ) {
+      return fail(
+        `the package manifest escapes its package or workspace root through "${candidateManifest}" -> "${canonicalManifest}"`,
+      );
+    }
+    if (await host.fileExists(canonicalManifest)) {
+      packageRoot = candidate;
+      manifestPath = canonicalManifest;
+      break;
+    }
+    if (directory === root) break;
+    const parent = directory.slice(0, directory.lastIndexOf("/")) || "/";
+    if (parent === directory || !isWithinWorkspace(root, parent)) break;
+    directory = parent;
+  }
+  if (packageRoot === undefined || manifestPath === undefined)
+    return fail("no installed package was found in node_modules within the workspace");
+
+  resolutionDependencies.add(manifestPath);
+
+  let manifestSource: string;
+  try {
+    manifestSource = await host.readFile(manifestPath);
+  } catch {
+    return fail(`cannot read "${manifestPath}"`);
+  }
+  let manifest: unknown;
+  try {
+    manifest = JSON.parse(manifestSource);
+  } catch {
+    return fail(`"${manifestPath}" is not valid JSON`);
+  }
+  if (manifest === null || typeof manifest !== "object" || Array.isArray(manifest))
+    return fail("package.json must contain a JSON object");
+
+  const manifestObject = manifest as Record<string, unknown>;
+  const hasExports = Object.hasOwn(manifestObject, "exports");
+  let target: unknown;
+  if (hasExports) {
+    const exports = manifestObject.exports;
+    const key = request.subpath === undefined ? "." : `./${request.subpath}`;
+    if (typeof exports === "string") target = key === "." ? exports : undefined;
+    else if (exports !== null && typeof exports === "object" && !Array.isArray(exports)) {
+      const entries = exports as Record<string, unknown>;
+      const isSubpathMap = Object.keys(entries).some((entry) => entry.startsWith("."));
+      const selected = isSubpathMap ? entries[key] : key === "." ? exports : undefined;
+      target = selectExportTarget(selected);
+    }
+    if (target === undefined)
+      return fail(`package export "${key}" is missing or uses an unsupported exports form`);
+  } else {
+    if (request.subpath === undefined)
+      return fail("a package root import requires an explicit CSSX entry in package.json exports");
+    target = `./${request.subpath}`;
+  }
+  if (typeof target !== "string" || !target.startsWith("./") || target.endsWith("/"))
+    return fail("the selected export target must be a relative file path");
+  if (
+    target.includes("\\") ||
+    target
+      .slice(2)
+      .split("/")
+      .some((part) => part === ".." || part === "." || part === "")
+  )
+    return fail("the selected export target contains an invalid path segment");
+  if (!target.endsWith(".cssx"))
+    return fail(`the selected export target "${target}" must end in .cssx`);
+
+  const lexical = normalizePosixPath(host.resolvePath(`${packageRoot}/__xessa__.cssx`, target));
+  if (!isWithinWorkspace(root, lexical) || !isWithinWorkspace(packageRoot, lexical))
+    return fail("the selected target escapes its package or workspace root");
+  return { target: lexical, manifest: manifestPath };
+}
+
+function selectExportTarget(value: unknown): unknown {
+  if (typeof value === "string") return value;
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const conditions = value as Record<string, unknown>;
+  return conditions.xessa ?? conditions.default;
 }
 
 /**

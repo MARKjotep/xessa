@@ -262,6 +262,12 @@ Notes:
 
 ## Project discovery and workspace root
 
+`@use` also accepts installed npm package names, including scoped names and exact subpaths. The
+CLI resolves only local files under `node_modules` ancestors inside the project workspace. Package
+authors expose `.cssx` sources through `package.json` `exports`, preferably with an `xessa`
+condition; see the [package import guide](../../docs/usage.md#29-cssx-package-imports). The CLI
+does not install packages or access a registry.
+
 - The CLI walks upward from the starting directory for the nearest **`xessa.config.json`**. The
   directory containing that file is the workspace root.
 - `--config <path>` overrides the walk; its directory becomes the workspace root.
@@ -371,6 +377,7 @@ A build/check document has this shape:
     {
       "file": "src/button.cssx",
       "dependencies": [],
+      "watchDependencies": [],
       "outputs": [
         { "kind": "css", "path": "src/button.css", "written": false, "reason": "error" }
       ],

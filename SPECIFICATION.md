@@ -494,11 +494,16 @@ source locations.
 - Imported values resolve in their defining module; local overrides do not mutate imported modules.
 - There is no implicit transitive re-export.
 
-Imports are relative to the importing source and restricted to the workspace by default. By default
-an import may bring in tokens only, not stylesheet rules; the `styles` clause lifts that
-restriction for one module (§6.3, ADR-0014). Token-only modules do not emit artifacts unless
-explicitly configured. Modules are cached by canonical path; cycles are detected and reverse
-dependencies tracked. Network imports and executable source are not supported.
+Relative imports resolve from the importing source. Bare imports resolve locally installed npm
+packages through `node_modules` ancestors, stopping at the workspace root (ADR-0026). Package
+`exports`, when present, is authoritative: exact root/subpath entries and direct string or
+`xessa`/`default` conditional targets are supported, and the selected target must be a `.cssx`
+file. Without `exports`, only explicit `.cssx` subpaths are accepted; a package root must be
+declared. Canonical package files must remain inside the workspace. Resolution never accesses a
+registry, executes package code or consults JavaScript entry fields. By default an import brings
+in tokens only, not stylesheet rules; the `styles` clause lifts that restriction for one module
+(§6.3, ADR-0014). Token-only modules do not emit artifacts unless explicitly configured. Modules
+are cached by canonical path; cycles are detected and reverse dependencies tracked.
 
 ### 6.2 Runtime variables
 
@@ -882,8 +887,13 @@ interface CompileResult {
   classes: Record<string, string>;
   diagnostics: Diagnostic[];
   dependencies: string[];
+  watchDependencies: string[];
 }
 ```
+
+`dependencies` contains CSSX module paths. `watchDependencies` contains package manifest paths
+whose `exports` entries affected resolution; editor and CLI watchers use these separately to
+refresh consumers when a package changes its public CSSX entry.
 
 Public entry points:
 

@@ -233,6 +233,19 @@ export class XessaController {
         this.groupHints.refreshEditor(event.textEditor),
       ),
     );
+    if (typeof vscode.workspace.createFileSystemWatcher === "function") {
+      const packageWatcher = vscode.workspace.createFileSystemWatcher("**/package.json");
+      const invalidatePackageImports = (): void => {
+        this.service.invalidateAll();
+        this.scheduleOpenCssxDocuments();
+      };
+      this.disposables.push(
+        packageWatcher,
+        packageWatcher.onDidChange(invalidatePackageImports),
+        packageWatcher.onDidCreate(invalidatePackageImports),
+        packageWatcher.onDidDelete(invalidatePackageImports),
+      );
+    }
     this.context.subscriptions.push(...this.disposables);
 
     for (const document of vscode.workspace.textDocuments) this.onDocumentOpened(document);

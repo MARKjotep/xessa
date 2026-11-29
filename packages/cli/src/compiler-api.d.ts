@@ -77,6 +77,7 @@ declare module "@xessa/compiler" {
     readonly classes: ClassMap;
     readonly diagnostics: readonly Diagnostic[];
     readonly dependencies: readonly string[];
+    readonly watchDependencies: readonly string[];
   }
 
   /** Class naming strategies available in v0.1. */

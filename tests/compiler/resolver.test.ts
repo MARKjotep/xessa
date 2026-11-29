@@ -644,6 +644,155 @@ describe("resolver: containment, resolution and dedupe", () => {
     expect(graph.order).toEqual([entry]);
   });
 
+  test("scoped package exports enter the graph with token and style semantics", async () => {
+    const entry = `${WORKSPACE}/app/entry.cssx`;
+    const packageRoot = `${WORKSPACE}/app/node_modules/@acme/design`;
+    const source = `${packageRoot}/src/button.cssx`;
+    const { host, calls } = createHost({
+      [entry]: '@use "@acme/design/button" as design styles;\n.page { color: $design.brand; }\n',
+      [`${packageRoot}/package.json`]: JSON.stringify({
+        exports: {
+          ".": { xessa: "./src/index.cssx", default: "./dist/index.js" },
+          "./button": { xessa: "./src/button.cssx", default: "./dist/button.js" },
+        },
+      }),
+      [`${packageRoot}/src/index.cssx`]: "@variables { brand: blue; }\n",
+      [source]: "@variables { brand: red; }\n.button { color: $brand; }\n",
+    });
+
+    const graph = await buildModuleGraph([entry], host, OPTIONS);
+    expect(graph.diagnostics).toEqual([]);
+    expect([...graph.modules.keys()].sort()).toEqual([entry, source].sort());
+    expect(moduleAt(graph, entry).styleDependencies).toEqual([source]);
+    expect(moduleAt(graph, source).hasRules).toBe(true);
+    expect(calls.readFile.filter((path) => path === `${packageRoot}/package.json`)).toHaveLength(1);
+    expect(calls.readFile.filter((path) => path === source)).toHaveLength(1);
+  });
+
+  test("package resolution honors exact exports and reports invalid requests at the use span", async () => {
+    const entry = `${WORKSPACE}/app/entry.cssx`;
+    const packageRoot = `${WORKSPACE}/app/node_modules/pkg`;
+    const source = '@use "pkg/private";\n';
+    const { host } = createHost({
+      [entry]: source,
+      [`${packageRoot}/package.json`]: JSON.stringify({ exports: { ".": "./index.cssx" } }),
+      [`${packageRoot}/index.cssx`]: "",
+    });
+    const graph = await buildModuleGraph([entry], host, OPTIONS);
+    expect(graph.diagnostics).toHaveLength(1);
+    expect(graph.diagnostics[0]?.code).toBe("XESSA2001");
+    expect(graph.diagnostics[0]?.message).toContain('package export "./private"');
+    expect(graph.diagnostics[0]?.span).toEqual({
+      start: 0,
+      end: source.trimEnd().length,
+      file: entry,
+    });
+    expect(graph.modules.size).toBe(1);
+  });
+
+  test("package subpaths without exports require explicit CSSX files and reject traversal", async () => {
+    const entry = `${WORKSPACE}/app/entry.cssx`;
+    const packageRoot = `${WORKSPACE}/app/node_modules/pkg`;
+    const { host } = createHost({
+      [entry]: '@use "pkg/../outside.cssx";\n',
+      [`${packageRoot}/package.json`]: JSON.stringify({ name: "pkg" }),
+      [`${WORKSPACE}/app/outside.cssx`]: "",
+    });
+    const graph = await buildModuleGraph([entry], host, OPTIONS);
+    expect(graph.diagnostics).toHaveLength(1);
+    expect(graph.diagnostics[0]?.code).toBe("XESSA2001");
+    expect(graph.diagnostics[0]?.message).toContain("traversal segments");
+    expect(graph.modules.size).toBe(1);
+  });
+
+  test("a package root without an explicit exports entry is rejected", async () => {
+    const entry = `${WORKSPACE}/app/entry.cssx`;
+    const packageRoot = `${WORKSPACE}/app/node_modules/pkg`;
+    const { host } = createHost({
+      [entry]: '@use "pkg";\n',
+      [`${packageRoot}/package.json`]: JSON.stringify({ name: "pkg", main: "./index.js" }),
+      [`${packageRoot}/index.cssx`]: "",
+    });
+    const graph = await buildModuleGraph([entry], host, OPTIONS);
+    expect(graph.diagnostics[0]?.code).toBe("XESSA2001");
+    expect(graph.diagnostics[0]?.message).toContain("requires an explicit CSSX entry");
+  });
+
+  test("a package without exports accepts an explicit CSSX subpath", async () => {
+    const entry = `${WORKSPACE}/app/src/entry.cssx`;
+    const packageRoot = `${WORKSPACE}/app/node_modules/pkg`;
+    const subpath = `${packageRoot}/src/theme.cssx`;
+    const { host } = createHost({
+      [entry]: '@use "pkg/src/theme.cssx";\n',
+      [`${packageRoot}/package.json`]: JSON.stringify({ name: "pkg" }),
+      [subpath]: "@variables { color: teal; }\n",
+    });
+    const graph = await buildModuleGraph([entry], host, OPTIONS);
+    expect(graph.diagnostics).toEqual([]);
+    expect(moduleAt(graph, entry).dependencies).toEqual([subpath]);
+  });
+
+  test("malformed package manifests produce an actionable use-site diagnostic", async () => {
+    const entry = `${WORKSPACE}/app/entry.cssx`;
+    const packageRoot = `${WORKSPACE}/app/node_modules/pkg`;
+    const source = '@use "pkg";\n';
+    const { host } = createHost({
+      [entry]: source,
+      [`${packageRoot}/package.json`]: "{ invalid",
+    });
+    const graph = await buildModuleGraph([entry], host, OPTIONS);
+    expect(graph.diagnostics).toHaveLength(1);
+    expect(graph.diagnostics[0]?.code).toBe("XESSA2001");
+    expect(graph.diagnostics[0]?.message).toContain("package.json");
+    expect(graph.diagnostics[0]?.message).toContain("valid JSON");
+    expect(graph.diagnostics[0]?.span.start).toBe(0);
+  });
+
+  test("a package symlink escaping the workspace is rejected before manifest reads", async () => {
+    const entry = `${WORKSPACE}/app/entry.cssx`;
+    const packageRoot = `${WORKSPACE}/app/node_modules/pkg`;
+    const base = createHost({
+      [entry]: '@use "pkg";\n',
+      [`${packageRoot}/package.json`]: JSON.stringify({ exports: { ".": "./index.cssx" } }),
+      [`${packageRoot}/index.cssx`]: "",
+    });
+    const host: ModuleHost = {
+      ...base.host,
+      canonicalize(path: string): string {
+        return path === packageRoot ? "/outside/pkg" : path;
+      },
+    };
+    const graph = await buildModuleGraph([entry], host, OPTIONS);
+    expect(graph.diagnostics[0]?.code).toBe("XESSA2001");
+    expect(graph.diagnostics[0]?.message).toContain("escapes the workspace root");
+    expect(base.calls.readFile).not.toContain(`${packageRoot}/package.json`);
+  });
+
+  test("an escaping package.json symlink is rejected before existence checks or reads", async () => {
+    const entry = `${WORKSPACE}/app/entry.cssx`;
+    const packageRoot = `${WORKSPACE}/app/node_modules/pkg`;
+    const manifest = `${packageRoot}/package.json`;
+    const outsideManifest = "/outside/pkg/package.json";
+    const base = createHost({
+      [entry]: '@use "pkg";\n',
+      [manifest]: JSON.stringify({ exports: { ".": "./index.cssx" } }),
+      [`${packageRoot}/index.cssx`]: "",
+      [outsideManifest]: JSON.stringify({ exports: { ".": "./index.cssx" } }),
+    });
+    const host: ModuleHost = {
+      ...base.host,
+      canonicalize(path: string): string {
+        return path === manifest ? outsideManifest : path;
+      },
+    };
+
+    const graph = await buildModuleGraph([entry], host, OPTIONS);
+    expect(graph.diagnostics[0]?.code).toBe("XESSA2001");
+    expect(graph.diagnostics[0]?.message).toContain("package manifest escapes");
+    expect(base.calls.fileExists).not.toContain(outsideManifest);
+    expect(base.calls.readFile).not.toContain(outsideManifest);
+  });
+
   test("repeated imports of one canonical target keep one edge and parse once", async () => {
     const root = `${WORKSPACE}/dedupe`;
     const theme = `${root}/theme.cssx`;

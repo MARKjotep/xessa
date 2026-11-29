@@ -156,12 +156,13 @@ interface GroupNode {
 export function collectGroupVisibility(
   root: GroupRootInput,
   readModule?: (absolutePath: string) => string | undefined,
+  resolveImportPath?: (file: string, specifier: string) => string | undefined,
 ): readonly GroupVisibility[] {
   const modules = new Map<string, ModuleSource>();
   const rootFile = normalizePath(root.file);
 
   const load = (file: string, ast: Stylesheet, lineStarts: readonly number[]): ModuleSource => {
-    const source = moduleSourceOf(file, ast, lineStarts);
+    const source = moduleSourceOf(file, ast, lineStarts, resolveImportPath);
     modules.set(file, source);
     for (const dependency of source.styleDependencies) {
       if (modules.has(dependency)) continue;
@@ -297,6 +298,7 @@ function moduleSourceOf(
   file: string,
   ast: Stylesheet,
   lineStarts: readonly number[],
+  resolveImportPath?: (file: string, specifier: string) => string | undefined,
 ): ModuleSource {
   const own = new Map<string, MutableGroupSymbol>();
   const styleDependencies: string[] = [];
@@ -311,7 +313,10 @@ function moduleSourceOf(
       continue;
     }
     if (item.kind === "use" && item.styles === true && item.path !== undefined) {
-      styleDependencies.push(joinPath(dirnamePath(file), item.path));
+      const dependency = resolveImportPath?.(file, item.path);
+      if (resolveImportPath === undefined)
+        styleDependencies.push(joinPath(dirnamePath(file), item.path));
+      else if (dependency !== undefined) styleDependencies.push(dependency);
     }
   }
 

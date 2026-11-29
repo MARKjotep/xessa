@@ -9,6 +9,7 @@
     {
       "file": "src/broken.cssx",
       "dependencies": [],
+      "watchDependencies": [],
       "outputs": [
         {
           "kind": "css",

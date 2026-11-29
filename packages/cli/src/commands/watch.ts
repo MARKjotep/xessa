@@ -2,7 +2,7 @@
  * `xessa watch` — incremental rebuilds until interrupted.
  *
  * The watcher performs an initial full build, then watches the directories that
- * hold entry sources and their import dependencies. Events are debounced, mapped
+ * hold entry sources, import dependencies and package manifests. Events are debounced, mapped
  * through a reverse import graph (built from `CompileResult.dependencies`) to the
  * affected entries, and serialized: one build runs at a time and any event that
  * arrives mid-build invalidates it through a generation counter, so a stale
@@ -223,6 +223,12 @@ export async function runWatch(options: WatchOptions): Promise<number> {
       self.add(entry.file);
       reverse.set(entry.file, self);
       for (const dependency of entry.dependencies) {
+        sources.add(dependency);
+        const affected = reverse.get(dependency) ?? new Set<string>();
+        affected.add(entry.file);
+        reverse.set(dependency, affected);
+      }
+      for (const dependency of entry.watchDependencies) {
         sources.add(dependency);
         const affected = reverse.get(dependency) ?? new Set<string>();
         affected.add(entry.file);

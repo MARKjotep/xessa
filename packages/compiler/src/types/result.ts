@@ -32,6 +32,8 @@ export interface CompileResult {
   readonly diagnostics: readonly Diagnostic[];
   /** Workspace-relative POSIX paths of every module the source depends on. */
   readonly dependencies: readonly string[];
+  /** Workspace-relative package manifests whose exports affected resolution. */
+  readonly watchDependencies: readonly string[];
 }
 
 /** Result of a tolerant parse. */

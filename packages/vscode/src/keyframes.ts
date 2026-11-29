@@ -169,6 +169,7 @@ interface NodeLike {
 export function collectKeyframeVisibility(
   root: KeyframeRootInput,
   readModule?: (absolutePath: string) => string | undefined,
+  resolveImportPath?: (file: string, specifier: string) => string | undefined,
 ): readonly KeyframeVisibility[] {
   const modules = new Map<string, ModuleSource>();
   const rootFile = normalizePath(root.file);
@@ -179,7 +180,7 @@ export function collectKeyframeVisibility(
     text: string,
     lineStarts: readonly number[],
   ): ModuleSource => {
-    const source = moduleSourceOf(file, ast, text, lineStarts);
+    const source = moduleSourceOf(file, ast, text, lineStarts, resolveImportPath);
     modules.set(file, source);
     for (const dependency of source.styleDependencies) {
       if (modules.has(dependency)) continue;
@@ -316,6 +317,7 @@ function moduleSourceOf(
   ast: Stylesheet,
   text: string,
   lineStarts: readonly number[],
+  resolveImportPath?: (file: string, specifier: string) => string | undefined,
 ): ModuleSource {
   const own = new Map<string, MutableKeyframeSymbol>();
   const styleDependencies: string[] = [];
@@ -344,7 +346,10 @@ function moduleSourceOf(
       }
     }
     if (item.kind === "use" && item.styles === true && item.path !== undefined) {
-      styleDependencies.push(joinPath(dirnamePath(file), item.path));
+      const dependency = resolveImportPath?.(file, item.path);
+      if (resolveImportPath === undefined)
+        styleDependencies.push(joinPath(dirnamePath(file), item.path));
+      else if (dependency !== undefined) styleDependencies.push(dependency);
     }
   }
 

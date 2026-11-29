@@ -8,7 +8,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   type SourceText,
@@ -42,6 +43,68 @@ function readModule(path: string): string | undefined {
 }
 
 describe("analysis diagnostics", () => {
+  test("invalidating an editor cache re-resolves changed package exports", async () => {
+    const workspaceRoot = realpathSync(mkdtempSync(join(tmpdir(), "xessa-package-refresh-")));
+    const packageRoot = join(workspaceRoot, "node_modules/pkg");
+    const sourcePath = join(workspaceRoot, "src/entry.cssx");
+    const manifestPath = join(packageRoot, "package.json");
+    const tokenA = join(packageRoot, "src/a.cssx");
+    const tokenB = join(packageRoot, "src/b.cssx");
+    mkdirSync(join(workspaceRoot, "src"), { recursive: true });
+    mkdirSync(join(packageRoot, "src"), { recursive: true });
+    writeFileSync(sourcePath, '@use "pkg" as tokens;\n.card { width: $tokens.gap; }\n');
+    writeFileSync(tokenA, "@variables { gap: 4px; }\n");
+    writeFileSync(tokenB, "@variables { gap: 8px; }\n");
+    writeFileSync(manifestPath, JSON.stringify({ exports: { ".": { xessa: "./src/a.cssx" } } }));
+
+    const document: SourceText = {
+      text: readFileSync(sourcePath, "utf8"),
+      path: sourcePath,
+      file: "src/entry.cssx",
+      version: 1,
+    };
+    const service = new AnalysisService((current) =>
+      analyzeDocument(current, { workspaceRoot, readModule }),
+    );
+
+    try {
+      const first = await service.analyzeNow(document);
+      expect(first.analysis.imports[0]?.path).toBe(tokenA);
+      writeFileSync(manifestPath, JSON.stringify({ exports: { ".": { xessa: "./src/b.cssx" } } }));
+      service.invalidateAll();
+      const refreshed = await service.analyzeNow(document);
+      expect(refreshed.analysis.imports[0]?.path).toBe(tokenB);
+      expect(refreshed.compiled?.watchDependencies).toContain("node_modules/pkg/package.json");
+    } finally {
+      rmSync(workspaceRoot, { recursive: true, force: true });
+    }
+  });
+
+  test("package imports compile in editor analysis and record installed dependencies", async () => {
+    const relative = "examples/package-consumer/src/app.cssx";
+    const text = fixture(relative);
+    const state = await analyzeDocument(
+      { text, path: join(ROOT, relative), file: relative, version: 1 },
+      { workspaceRoot: join(ROOT, "examples/package-consumer"), readModule },
+    );
+
+    expect(state.analysis.problems).toEqual([]);
+    expect(state.compiled?.dependencies).toContain("node_modules/@acme/kit/src/tokens.cssx");
+    expect(state.compiled?.dependencies).toContain("node_modules/@acme/kit/src/button.cssx");
+    expect(state.compiled?.watchDependencies).toContain("node_modules/@acme/kit/package.json");
+    expect(state.compiled?.css).toContain(".kit-button");
+    expect(state.analysis.imports[0]?.path).toContain("node_modules/@acme/kit/src/tokens.cssx");
+    expect(state.analysis.imports[0]?.tokens.map((token) => token.name)).toContain("brand");
+    const group = state.analysis.groups.find((entry) => entry.name === "action");
+    expect(group?.kind).toBe("resolved");
+    if (group?.kind === "resolved")
+      expect(group.symbol.file).toContain("node_modules/@acme/kit/src/button.cssx");
+    const keyframe = state.analysis.keyframes.find((entry) => entry.name === "pulse");
+    expect(keyframe?.kind).toBe("resolved");
+    if (keyframe?.kind === "resolved")
+      expect(keyframe.symbol.file).toContain("node_modules/@acme/kit/src/button.cssx");
+  });
+
   test("the canonical fixture has no diagnostics and compiles its class map", async () => {
     const text = fixture(CANONICAL);
     const state = await analyzeDocument(
