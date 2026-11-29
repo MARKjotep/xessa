@@ -12,17 +12,17 @@
     },
     "packages/cli": {
       "name": "@xessa/cli",
-      "version": "0.1.6",
+      "version": "0.1.7",
       "bin": {
         "xessa": "./dist/index.js",
       },
       "dependencies": {
-        "@xessa/compiler": "0.1.6",
+        "@xessa/compiler": "0.1.7",
       },
     },
     "packages/compiler": {
       "name": "@xessa/compiler",
-      "version": "0.1.6",
+      "version": "0.1.7",
     },
     "packages/language-service": {
       "name": "@xessa/language-service",

@@ -32,9 +32,11 @@ available offline at `node_modules/@xessa/compiler/SPECIFICATION.md` and
 
 - **Language registration** — `.cssx` files, language ID `xessa`, comments, brackets, auto-closing
   pairs and indentation.
-- **Syntax highlighting** — a standalone TextMate grammar (`source.xessa`) covering directives,
-  media aliases, `$tokens` and namespace members, selectors, properties, values, `!important` and
-  native at-rules. CSS-compatible patterns reuse standard `.css` scopes, so existing themes work.
+- **Syntax highlighting** — a standalone TextMate grammar (`source.xessa`) covering directives
+  (including the `styles` import clause), media aliases, `$tokens` and namespace members, selectors,
+  properties, values, `!important` and native at-rules. Resolved imported keyframes stay in the
+  built-in `$keyframes` namespace. CSS-compatible patterns reuse standard `.css` scopes, so existing
+  themes work.
 - **Diagnostics** — tolerant parse plus an in-memory compile, debounced at 150 ms with stale document
   versions discarded; stable `XESSA####` codes and exact spans. Imported-file problems are logged
   rather than shown at the wrong offsets.
@@ -75,6 +77,9 @@ colour (`#C586C0`) for it through `contributes.configurationDefaults`, so varian
 directives' purple while staying distinct from strings and from all five mapped kinds without any
 configuration. A user `editor.tokenColorCustomizations` entry for `keyword.control.media.xessa`
 overrides the contributed default.
+
+Keyframe semantic highlighting follows compiler visibility: local definitions and `@use … styles`
+imports are highlighted as resolved members; token-only imports are not.
 
 Colours follow the active theme; the values above are what the built-in themes resolve, and other
 themes may differ. Text the classifier cannot resolve (before analysis finishes, or after a parse
@@ -147,6 +152,7 @@ does not handle that rename, so the orchestrator resolves the executable itself 
 | Media alias (`@md`, `@2xl`, `@xl+dark`) | `keyword.control.media.xessa` (inside `meta.variant.xessa`) |
 | Directive (`@setup`, `@use`, `@variables`, `@runtime`, `@media-types`) | `keyword.control.directive.xessa` |
 | `as` in `@use` | `keyword.other.xessa` |
+| `styles` in `@use` | `keyword.other.xessa` |
 | Class / id / tag / pseudo-class / pseudo-element | `entity.other.attribute-name.class.css`, `.id.css`, `entity.name.tag.css`, `.pseudo-class.css`, `.pseudo-element.css` |
 | Parent `&` / combinators | `entity.other.attribute-name.parent-selector.css` / `keyword.operator.combinator.css` |
 | Property / value constant | `support.type.property-name.css` / `support.constant.property-value.css` |

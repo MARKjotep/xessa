@@ -82,7 +82,16 @@
       },
       { "command": "xessa.openGeneratedCss", "title": "Open Generated CSS", "category": "Xessa" },
       { "command": "xessa.openClassMap", "title": "Open Class Map", "category": "Xessa" },
-      { "command": "xessa.checkProject", "title": "Check Project", "category": "Xessa" }
+      { "command": "xessa.checkProject", "title": "Check Project", "category": "Xessa" },
+      { "command": "xessa.toggleComment", "title": "Toggle Line Comment", "category": "Xessa" }
+    ],
+    "keybindings": [
+      {
+        "command": "xessa.toggleComment",
+        "key": "ctrl+/",
+        "mac": "cmd+/",
+        "when": "editorTextFocus && editorLangId == xessa"
+      }
     ],
     "configuration": {
       "title": "Xessa",

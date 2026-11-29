@@ -576,8 +576,10 @@ Cross-entrypoint collision reporting is project-level work deferred beyond v0.1.
 ### 6.3 Rule-merge imports
 
 `@use "<specifier>" [as <alias>] styles;` imports the module's **rules** as well as its tokens
-(ADR-0014, owner decision of 2026-11-25). The clause is opt-in: without it the import is token-only
-as described in §6.1.
+(ADR-0014, owner decision of 2026-11-25). Its emitted top-level keyframes are also visible to the
+importer through the built-in `$keyframes.<name>` namespace (§6.4); an optional `as` alias names
+tokens only and never renames that namespace. The clause is opt-in: without it the import is
+token-only as described in §6.1, so its rules and keyframes are not emitted or visible.
 
 - **Prefix ownership.** Merged rules keep the imported module's own `@setup prefix`. The importing
   file's prefix, the API prefix and project-level `classes.prefix` never apply to them. A module

@@ -4,7 +4,8 @@
 .page {
   color: $kit.brand;
   animation-name: $keyframes.pulse;
-  @group.action {
 
+  @group.action {
+    animation-name: $keyframes.pulse;
   }
 }

@@ -14,6 +14,7 @@ import type { OutputOptions, PlanOutputsResult, ResolvedSetup } from "../../comp
 import { listDirectoryEntriesSync, readModuleSync, sourceTextOf } from "./adapter.js";
 import type { AnalyzeOptions, DocumentState, SourceText } from "./analysis.js";
 import { analyzeDocument, analyzeText } from "./analysis.js";
+import { toggleXessaComment } from "./comments.js";
 import { discoverProjectEntries } from "./glob.js";
 import type { ArtifactContents } from "./output.js";
 import {
@@ -50,6 +51,7 @@ export const COMMANDS = Object.freeze({
   openCss: "xessa.openGeneratedCss",
   openMap: "xessa.openClassMap",
   checkProject: "xessa.checkProject",
+  toggleComment: "xessa.toggleComment",
 });
 
 const PREVIEW_SCHEME = "xessa-preview";
@@ -193,6 +195,7 @@ export class XessaController {
         this.withActiveDocument((doc) => this.openGenerated(doc, "js")),
       ),
       vscode.commands.registerCommand(COMMANDS.checkProject, () => this.buildProject(true)),
+      vscode.commands.registerTextEditorCommand(COMMANDS.toggleComment, toggleXessaComment),
       vscode.workspace.onDidOpenTextDocument((document) => this.onDocumentOpened(document)),
       vscode.workspace.onDidChangeTextDocument((event) => {
         if (!this.isCssxDocument(event.document)) return;

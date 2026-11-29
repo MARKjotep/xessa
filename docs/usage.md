@@ -12,7 +12,7 @@ specification disagree, the specification wins. CLI command reference:
 - [grammar.md](grammar.md) — lexical rules, grammar, decisions D1–D3.
 - [cascade.md](cascade.md) — the emitted-order contract with browser evidence.
 - [known-limitations.md](known-limitations.md) — what v0.1 does not do.
-- [examples/](../examples/) — nine working projects with committed output.
+- [examples/](../examples/) — ten working projects with committed output.
 
 ---
 
@@ -522,6 +522,8 @@ nested inside a rule or another at-rule block stay native-only and cannot be ref
 ([ADR-0018](decisions/ADR-0018-keyframes-visibility-and-exclusions.md)). A module sees its own names
 plus those of `@use "…" styles` modules; a token-only import exposes none. Duplicate names across
 merged modules are not conflicts — both blocks emit and CSS cascade order decides.
+Imported names keep the built-in `$keyframes.<name>` spelling even when the `@use` also has an
+`as` token alias; keyframes do not become `$alias.<name>` members.
 
 ### 2.8 Imports and rule merging (`styles`)
 
@@ -530,12 +532,18 @@ merged modules are not conflicts — both blocks emit and CSS cascade order deci
 @use "./layout.cssx" as layout;          // namespaced tokens only
 @use "./components.cssx" styles;         // tokens + rules merged
 @use "./theme.cssx" as theme styles;     // namespaced tokens + rules merged
+@use "./motion.cssx" styles;             // tokens + rules + keyframes merged
 ```
 
 - **Without `styles`**, an import is token-only and never imports rules.
 - **With `styles`** ([ADR-0014](decisions/ADR-0014-rule-merge-imports.md)), the module's rules are
   merged ahead of the importing file's own rules, depth-first in authored `@use` order, each module
   once.
+- Style imports also expose the module's emitted top-level `@keyframes` through the built-in
+  `$keyframes` namespace. For example, after `@use "./motion.cssx" styles;`, reference an imported
+  `fade` animation as `animation-name: $keyframes.fade;`. No `as` alias is needed for keyframes;
+  aliases only name imported tokens. Without `styles`, the keyframe block is not emitted and its name
+  is not visible.
 - Merged rules keep the imported module's own `@setup prefix`. The importing file's prefix, API
   prefix and project `classes.prefix` never leak into them.
 - The importing build writes one merged class map covering its own classes plus every style-imported
@@ -1130,8 +1138,9 @@ for a new selector.
 | [`groups`](../examples/groups/)               | `@group` definitions plus per-use-site overrides, `!important`, inline-variant defaults.                                                            |
 | [`portfolio`](../examples/portfolio/)         | Full showcase: tokens, runtime theme switch, groups, keyframes, one merged stylesheet.                                                              |
 | [`modules`](../examples/modules/)             | No `exclude` list and no config: self-declared `module: true` files, one merged stylesheet, `map-inherit: false`, a two-destination `css-dir` list. |
+| [`life-notes`](../examples/life-notes/)       | Editorial blog with five life notes; a single imported CSSX module defines a composed group library used by the page. |
 
-Seven examples build with no `xessa.config.json` at all (`overrides` and `groups` keep a minimal
+Eight examples build with no `xessa.config.json` at all (`overrides` and `groups` keep a minimal
 config for `classes.prefix`). Each directory contains its sources, committed `generated/` output and
 a build command; config-less examples carry a minimal `package.json` so the workspace root is the
 example directory. Outputs are deterministic; rebuilding rewrites identical bytes.

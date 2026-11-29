@@ -12,8 +12,9 @@
  *   with `;`, and the file ends with a single `\n`;
  * - one blank line between top-level constructs, except that consecutive `@use`
  *   statements stay contiguous; the construct after the `@use` run still gets
- *   one blank line. Inside a rule or at-rule block a blank line appears whenever
- *   either side is a nested rule/conditional block;
+ *   one blank line. Adjacent `@group.<name>` use sites stay contiguous inside
+ *   selector bodies and group definitions; other nested blocks keep their usual
+ *   blank-line spacing;
  * - inline variants stay on the declaration line (`padding: 12px @md 20px;`),
  *   and adjacent authored markers stay adjacent (`x: 1 @a@b 2;`) because
  *   `@a@b` and `@a @b` split into different variants;
@@ -23,8 +24,8 @@
  *   terminator, because that `;` would be read back as prelude text and grow on
  *   every pass;
  * - directive blocks (`@setup`, `@variables`, `@runtime`, `@media-types`) hold
- *   one entry per line, and `@group.<name>` definitions and use sites print
- *   like other at-rule blocks with one declaration per line (ADR-0017);
+ *   one entry per line; non-empty `@group.<name>` blocks use one declaration
+ *   per line, while empty groups print as `@group.<name> {}` (ADR-0017);
  * - comments are kept on their own lines, attached to the statement that
  *   follows them; comments embedded in values or selectors stay in the raw
  *   slice and are never duplicated;
@@ -81,6 +82,8 @@ interface Chunk {
   readonly block: boolean;
   /** A top-level `@use` chunk, kept contiguous with the previous `@use`. */
   readonly use?: boolean;
+  /** A group definition or use site, kept contiguous with an adjacent group. */
+  readonly group?: boolean;
 }
 
 const INDENT = "  ";
@@ -258,7 +261,12 @@ class Printer {
       const printed = this.printItem(item, 0);
       const lines = [...comments, ...(printed?.lines ?? [])];
       if (lines.length > 0) {
-        chunks.push({ lines, block: printed?.block ?? false, use: printed?.use ?? false });
+        chunks.push({
+          lines,
+          block: printed?.block ?? false,
+          use: printed?.use ?? false,
+          group: printed?.group ?? false,
+        });
       }
     }
     const rest = this.takeRest(0);
@@ -268,10 +276,11 @@ class Printer {
     for (let index = 0; index < chunks.length; index += 1) {
       const chunk = chunks[index];
       if (chunk === undefined) continue;
-      // Consecutive `@use` statements form one contiguous block; every other
-      // pair (including the construct after the import run) keeps one blank line.
+      // Consecutive `@use` statements stay contiguous; every other top-level
+      // pair keeps one blank line.
       const previous = index > 0 ? chunks[index - 1] : undefined;
-      if (index > 0 && !(previous?.use === true && chunk.use === true)) output.push("");
+      const contiguous = previous?.use === true && chunk.use === true;
+      if (index > 0 && !contiguous) output.push("");
       output.push(...chunk.lines);
     }
     return output;
@@ -370,10 +379,14 @@ class Printer {
     endOffset: number,
     level: number,
   ): Chunk {
+    const body = this.printBlockItems(items, level + 1, endOffset, true);
+    if (body.length === 0) {
+      return { lines: [`${pad(level)}@group.${name} {}`], block: true, group: true };
+    }
     const lines = [`${pad(level)}@group.${name} {`];
-    lines.push(...this.printBlockItems(items, level + 1, endOffset));
+    lines.push(...body);
     lines.push(`${pad(level)}}`);
-    return { lines, block: true };
+    return { lines, block: true, group: true };
   }
 
   private printGroupDefinition(block: GroupDefinition, level: number): Chunk {
@@ -386,7 +399,7 @@ class Printer {
 
   private printRule(rule: Rule, level: number): Chunk {
     const lines = [`${pad(level)}${rule.selector} {`];
-    lines.push(...this.printBlockItems(rule.body, level + 1, rule.span.end));
+    lines.push(...this.printBlockItems(rule.body, level + 1, rule.span.end, true));
     lines.push(`${pad(level)}}`);
     return { lines, block: true };
   }
@@ -416,6 +429,7 @@ class Printer {
     items: readonly (BlockItem | ConditionalBlockItem | Declaration)[],
     level: number,
     endOffset: number,
+    selectorBody = false,
   ): string[] {
     const chunks: Chunk[] = [];
     for (const item of items) {
@@ -423,19 +437,24 @@ class Printer {
       const comments = this.takeComments(start, level);
       const printed = this.printBlockItem(item, level);
       const lines = [...comments, ...(printed?.lines ?? [])];
-      if (lines.length > 0) chunks.push({ lines, block: printed?.block ?? false });
+      if (lines.length > 0) {
+        chunks.push({ lines, block: printed?.block ?? false, group: printed?.group ?? false });
+      }
     }
     const trailing = this.takeComments(endOffset, level);
     if (trailing.length > 0) chunks.push({ lines: trailing, block: false });
 
     const output: string[] = [];
     let previousBlock = false;
+    let previousGroup = false;
     for (let index = 0; index < chunks.length; index += 1) {
       const chunk = chunks[index];
       if (chunk === undefined) continue;
-      if (index > 0 && (previousBlock || chunk.block)) output.push("");
+      const adjacentGroups = selectorBody && previousGroup && chunk.group === true;
+      if (index > 0 && !adjacentGroups && (previousBlock || chunk.block)) output.push("");
       output.push(...chunk.lines);
       previousBlock = chunk.block;
+      previousGroup = chunk.group ?? false;
     }
     return output;
   }

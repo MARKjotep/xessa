@@ -526,7 +526,7 @@
       "name": "punctuation.separator.selector.css"
     },
     "selector": {
-      "begin": "(?=(?:[^;{}@\"']|\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*')*\\{)",
+      "begin": "(?=\\s*(?!-?-?[A-Za-z_][\\w-]*\\s*:)(?:[.#&*:]|\\[|[A-Za-z_][\\w-]*(?=\\s*(?:[,>+~.#&*:\\[|{A-Za-z_]|$))))",
       "end": "(?=\\{)",
       "contentName": "meta.selector.xessa",
       "patterns": [
@@ -758,6 +758,21 @@
         },
         {
           "include": "#string"
+        },
+        {
+          "match": "\\b(as)\\s+(styles)\\b",
+          "captures": {
+            "1": {
+              "name": "keyword.other.xessa"
+            },
+            "2": {
+              "name": "entity.name.namespace.xessa"
+            }
+          }
+        },
+        {
+          "match": "\\bstyles\\b",
+          "name": "keyword.other.xessa"
         },
         {
           "match": "\\bas\\b",

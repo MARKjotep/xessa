@@ -1,0 +1,356 @@
+/*
+* One small design system, expressed entirely as declaration groups.
+* The consuming entry imports this module with `styles`; group definitions
+* themselves emit no CSS. Foundational groups compose into page components,
+* while use sites add the context-specific colors and layout.
+*/
+@setup {
+  prefix: "note";
+  module: true;
+}
+
+@variables {
+  ink: #26352f;
+  muted: #727b70;
+  paper: #f6f4ed;
+  white: #fffefa;
+  line: #dfded3;
+  moss: #516d55;
+  moss-pale: #e6ebdf;
+  clay: #c56c4d;
+  clay-pale: #f3e4dc;
+  lilac: #e8e2ef;
+  gold: #d9b56f;
+  display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  sans: "Avenir Next", Avenir, "Segoe UI", sans-serif;
+  mono: "SFMono-Regular", Consolas, monospace;
+  radius-card: 20px;
+  radius-pill: 999px;
+  shadow-card: 0 18px 50px -38px rgb(38 53 47 / 0.5);
+}
+
+@group.reset {
+  box-sizing: border-box;
+}
+
+@group.surface {
+  background: $white;
+  border: 1px solid $line;
+  border-radius: $radius-card;
+  box-shadow: $shadow-card;
+}
+
+@group.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 13px;
+  border: 1px solid $line;
+  border-radius: $radius-pill;
+  color: $ink;
+  font-family: $sans;
+  font-size: 0.76rem;
+  font-weight: 650;
+  line-height: 1;
+}
+
+@group.eyebrow {
+  color: $moss;
+  font-family: $mono;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+@group.body-copy {
+  color: $muted;
+  font-family: $sans;
+  font-size: 0.98rem;
+  line-height: 1.75;
+}
+
+@group.display-copy {
+  color: $ink;
+  font-family: $display;
+  font-weight: 500;
+  letter-spacing: -0.045em;
+}
+
+@group.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 19px;
+  border: 1px solid $ink;
+  border-radius: $radius-pill;
+  background: $ink;
+  color: $white;
+  font-family: $sans;
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+@group.button-outline {
+  @group.button {
+    border-color: $line;
+    background: transparent;
+    color: $ink;
+  }
+}
+
+@group.page-shell {
+  width: calc(100% - 32px) @sm min(1120px, calc(100% - 48px));
+  margin-right: auto;
+  margin-left: auto;
+}
+
+@group.site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 72px @md 88px;
+  border-bottom: 1px solid $line;
+}
+
+@group.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: $ink;
+  font-family: $display;
+  font-size: 1.1rem @md 1.28rem;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  text-decoration: none;
+}
+
+@group.brand-mark {
+  display: grid;
+  width: 32px @md 36px;
+  height: 32px @md 36px;
+  place-items: center;
+  border-radius: 50%;
+  background: $moss;
+  color: $white;
+  font-family: $display;
+  font-size: 1.05rem;
+}
+
+@group.nav-list {
+  display: flex;
+  align-items: center;
+  gap: 27px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@group.nav-link {
+  color: $muted;
+  font-family: $sans;
+  font-size: 0.82rem;
+  font-weight: 650;
+  text-decoration: none;
+  transition: color 140ms ease;
+}
+
+@group.hero {
+  display: grid;
+  grid-template-columns: 1fr @md minmax(0, 1.02fr) minmax(320px, 0.98fr);
+  align-items: center;
+  gap: 38px @md 70px;
+  padding-top: 54px @md 76px;
+  padding-bottom: 60px @md 82px;
+}
+
+@group.hero-art {
+  position: relative;
+  min-height: 300px @sm 350px @md 440px;
+  max-width: 520px @md none;
+  justify-self: center @md stretch;
+  overflow: hidden;
+  border-radius: 48% 48% 24px 24px;
+  background: $moss-pale;
+}
+
+@group.hero-art-caption {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  left: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 16px;
+  border: 1px solid rgb(255 254 250 / 0.75);
+  border-radius: 14px;
+  background: rgb(255 254 250 / 0.88);
+  color: $ink;
+  font-family: $sans;
+  font-size: 0.74rem;
+}
+
+@group.section-heading {
+  display: flex;
+  align-items: flex-start @md flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 26px;
+}
+
+@group.story-card {
+  @group.surface {
+    overflow: hidden;
+  }
+}
+
+@group.story-cover {
+  position: relative;
+  display: grid;
+  min-height: 204px;
+  overflow: hidden;
+  place-items: center;
+  background: $lilac;
+}
+
+@group.story-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 22px;
+}
+
+@group.story-title {
+  @group.display-copy {
+    margin: 11px 0 9px;
+    font-size: 1.48rem;
+    line-height: 1.12;
+  }
+}
+
+@group.story-summary {
+  @group.body-copy {
+    margin: 0;
+    font-size: 0.88rem;
+    line-height: 1.65;
+  }
+}
+
+@group.story-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  color: $muted;
+  font-family: $sans;
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+@group.category {
+  @group.pill {
+    padding: 6px 10px;
+    border-color: transparent;
+    background: $moss-pale;
+    color: $moss;
+    font-size: 0.66rem;
+  }
+}
+
+@group.author-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+@group.avatar {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  place-items: center;
+  border: 2px solid $white;
+  border-radius: 50%;
+  background: $clay-pale;
+  color: $clay;
+  font-family: $display;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+@group.pull-quote {
+  @group.display-copy {
+    margin: 0;
+    padding: 26px 30px;
+    border-left: 3px solid $clay;
+    font-size: clamp(1.3rem, 2.4vw, 1.85rem);
+    line-height: 1.28;
+  }
+}
+
+@group.newsletter-panel {
+  @group.surface {
+    display: grid;
+    grid-template-columns: 1fr @md minmax(0, 1fr) minmax(280px, 0.8fr);
+    align-items: center;
+    gap: 30px;
+    padding: 24px 19px @md 34px;
+    background: $moss-pale;
+  }
+}
+
+@group.email-field {
+  min-height: 48px;
+  width: 100%;
+  padding: 0 16px;
+  border: 1px solid $line;
+  border-radius: $radius-pill;
+  background: $white;
+  color: $ink;
+  font-family: $sans;
+  font-size: 0.84rem;
+}
+
+@group.site-footer {
+  display: flex;
+  align-items: flex-start @md center;
+  justify-content: space-between;
+  flex-direction: column @md row;
+  gap: 20px;
+  padding-top: 28px;
+  padding-bottom: 34px;
+  border-top: 1px solid $line;
+  color: $muted;
+  font-family: $sans;
+  font-size: 0.76rem;
+}
+
+@group.skip-link {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 5;
+  transform: translateY(-150%);
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: $ink;
+  color: $white;
+  font-family: $sans;
+}
+
+@group.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

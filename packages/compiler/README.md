@@ -44,7 +44,7 @@ Sources are organized by top-level directives:
 | Directive       | Purpose                                                                                       |
 | --------------- | --------------------------------------------------------------------------------------------- |
 | `@setup`        | File-level output, prefix, minification and module settings. Top-level only.                   |
-| `@use`          | Import a relative module or installed package as a token namespace, with `styles` to merge its rules and groups. |
+| `@use`          | Import a relative module or installed package as a token namespace; `styles` also merges its rules, groups and keyframes. |
 | `@variables`    | Compile-time variables, substituted and erased at build time.                                  |
 | `@runtime`      | Runtime tokens emitted as CSS custom properties (themeable without recompiling).               |
 | `@media-types`  | File-level media alias definitions or overrides.                                               |
@@ -80,7 +80,7 @@ the specification linked above.
 ## Install
 
 **0.1.5** is the latest published npm release (owner-confirmed). The working tree prepares compiler
-`0.1.6`, a patch for nested group composition, safe exact duplicate pruning and CSSX line comments.
+`0.1.7`, a patch for nested group composition, safe exact duplicate pruning and CSSX line comments.
 Install the current release:
 
 ```sh

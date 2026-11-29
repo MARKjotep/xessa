@@ -12,7 +12,7 @@ with zero runtime dependencies, the `xessa` CLI drives it from Node or Bun, and 
 is an interface to the same compiler.
 
 Xessa is at **v0.1** — implementation complete. **`0.1.5` is the latest published npm version** for
-`@xessa/compiler` and `@xessa/cli` (owner-confirmed); the working tree prepares patch `0.1.6` — see
+`@xessa/compiler` and `@xessa/cli` (owner-confirmed); the working tree prepares patch `0.1.7` — see
 [docs/release.md](docs/release.md). The release gate passed: 1,463 tests passed, 2 skipped, and all
 96 browser tests passed. The VS Code extension is **not on the Marketplace yet**: version `0.1.4`
 is being prepared as a VSIX with Marketplace name `xessaa` and display name `Xessa CSS`. It is an
@@ -280,7 +280,7 @@ xessa/
   README.md / SPECIFICATION.md / CHANGELOG.md / LICENSE
   docs/                  grammar, cascade, configuration, compatibility, performance, ADRs
   examples/              basic, responsive, variables, jsx, custom-output, overrides,
-                         groups, portfolio, modules (built output committed)
+                         groups, portfolio, modules, life-notes (built output committed)
   packages/
     compiler/            lexer, parser, resolver, transformer, generators (zero runtime deps)
     cli/                 build, check, watch, clean, config, output planner writer
@@ -304,7 +304,7 @@ pure and filesystem-independent through an injected host.
 - [docs/performance.md](docs/performance.md) — measured benchmark numbers and machine context.
 - [docs/known-limitations.md](docs/known-limitations.md) — operational gaps and release blockers.
 - [docs/decisions/](docs/decisions/) — ADRs.
-- [examples/](examples/) — nine working examples with committed output.
+- [examples/](examples/) — ten working examples with committed output.
 
 ## License
 

@@ -6,6 +6,12 @@
 - Nested `@group` composition names inside definitions receive group syntax highlighting.
 - Cmd+/ line comments now agree with compiler behavior: `//` lines are ignored by compilation and
   kept by formatting.
+- Cmd+/ keeps a trailing group or selector closing brace outside the line comment.
+- Auto-format keeps adjacent group use sites together inside selector bodies and group definitions,
+  preserves top-level group spacing, and prints empty groups as `@group.name {}`.
+- The `styles` clause in `@use` is highlighted, and imported keyframe references are documented and
+  highlighted as `$keyframes.<name>`.
+- Multiline selector lists keep selector colors on every line.
 - Patch release for group-composition editor fixes.
 
 ## 0.1.3 — 2026-11-29

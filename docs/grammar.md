@@ -107,7 +107,7 @@ setting key — within one block or across blocks — is rejected.
 | Directive | Position | Purpose |
 |---|---|---|
 | `@setup { key: value; }` | top level | Output paths, filenames, emit flags, prefix. Keys are kebab-case. |
-| `@use "path" [as ns] [styles];` | top level | Import compile-time tokens, optionally namespaced; the optional `styles` clause also merges the module's rules (ADR-0014). Paths are relative to the importing file and restricted to the workspace. |
+| `@use "path" [as ns] [styles];` | top level | Import compile-time tokens, optionally namespaced; `styles` also merges the module's rules, groups and keyframes (ADR-0014). Paths are relative to the importing file and restricted to the workspace. |
 | `@variables { name: tokens; }` | top level | Compile-time token definitions. Values substitute token sequences, not JavaScript. |
 | `@runtime { name: value [@alias value]; }` | top level | Native custom properties with optional conditional values. |
 | `@media-types { alias: condition; }` | top level | File-local media aliases, merged over built-ins and project config. |
@@ -116,8 +116,9 @@ setting key — within one block or across blocks — is rejected.
 `@use` imports compile-time tokens by default; without the `styles` clause it never imports rules.
 The optional `styles` clause makes the import rule-bearing (ADR-0014): the module's rules are merged
 into the importing build ahead of the importing file's own rules, depth-first in authored `@use`
-order, and keep the imported module's own `@setup prefix`. The build writes one merged class map (and
-an opt-in declaration file with `map-types: true`); the same original class name resolving to
+order, and keep the imported module's own `@setup prefix`. Its top-level keyframes are visible through
+`$keyframes.<name>` as well; an `as` alias applies to tokens only. The build writes one merged class
+map (and an opt-in declaration file with `map-types: true`); the same original class name resolving to
 different emitted names is `XESSA4001`, and a camelCase export-identifier collision is resolved with a
 `_2`/`_3` suffix plus a `XESSA4001` warning. A module that should never emit artifacts of its own
 declares `@setup { module: true; }`, which suppresses its CSS, map, types and CSS import unless those
@@ -326,12 +327,14 @@ emits `animation-name: spin` beside the unchanged `@keyframes spin` block. Notes
   keyframes (`@keyframes "fade"`), keyframes nested in a rule or inside another at-rule block such as
   `@media`, and non-identifier preludes stay native CSS only.
 - A module can also use the keyframe names of modules it imported with `@use "…" styles` — those
-  blocks are emitted in its own build. Token-only imports do not expose keyframe names, because
-  their CSS is not emitted.
+  blocks are emitted in its own build. They remain references in the built-in `$keyframes` namespace,
+  even when the import has an `as` alias for tokens. Token-only imports do not expose keyframe names,
+  because their CSS is not emitted.
 - An unknown member, a bare `$keyframes` and an `@use … as keyframes` alias are `XESSA2001`; the
   affected declaration is omitted. Two merged modules defining the same name are **not** an error:
   both blocks are emitted and native cascade order decides.
-- Completion, hover and rename for keyframe names are not implemented yet.
+- The VS Code extension completes, highlights, shows hover for and renames visible keyframe names;
+  imported keyframes follow the same `styles`-only visibility rule as compilation.
 
 ## 8. Diagnostics
 

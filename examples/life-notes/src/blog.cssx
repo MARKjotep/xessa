@@ -1,0 +1,494 @@
+@setup {
+  prefix: "note";
+  css-dir: "../generated/styles";
+  css-name: "blog.css";
+  map-dir: "../generated/maps";
+  map-name: "blog.map.js";
+}
+
+/* This is the only stylesheet that uses the group's component vocabulary. */
+@use "./groups.cssx" styles;
+
+html {
+  scroll-behavior: smooth;
+  background: #f6f4ed;
+
+  @reduced {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  margin: 0;
+  color: #26352f;
+  background: #f6f4ed;
+  font-family: "Avenir Next", Avenir, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+
+  @reduced {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+.skip-link {
+  @group.skip-link {}
+
+  &:focus {
+    transform: translateY(0);
+  }
+}
+
+.visually-hidden {
+  @group.visually-hidden {}
+}
+
+.page-shell {
+  @group.page-shell {}
+}
+
+.site-header {
+  @group.site-header {}
+  @group.page-shell {}
+}
+
+.brand {
+  @group.brand {}
+
+  &:hover {
+    color: #516d55;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #c56c4d;
+    outline-offset: 5px;
+  }
+}
+
+.brand-mark {
+  @group.brand-mark {}
+}
+
+.nav-list {
+  @group.nav-list {}
+
+  display: none;
+
+  @md {
+    display: flex;
+  }
+}
+
+.nav-link {
+  @group.nav-link {}
+
+  &:hover,
+  &:focus-visible {
+    color: #26352f;
+  }
+}
+
+.header-cta {
+  @group.button {}
+
+  min-height: 40px;
+  padding: 0 13px;
+  font-size: 0.72rem;
+
+  @md {
+    min-height: 48px;
+    padding: 0 19px;
+    font-size: 0.84rem;
+  }
+
+  &:hover {
+    transform: translateY(-2px);
+    background: #516d55;
+    border-color: #516d55;
+  }
+
+  &:focus-visible {
+    outline: 3px solid #d9b56f;
+    outline-offset: 3px;
+  }
+}
+
+.hero {
+  @group.hero {}
+  @group.page-shell {}
+}
+
+.hero-copy {
+  max-width: 590px;
+}
+
+.eyebrow {
+  @group.eyebrow {}
+
+  margin: 0 0 18px;
+}
+
+.hero-title {
+  @group.display-copy {}
+
+  max-width: 650px;
+  margin: 0;
+  font-size: clamp(3.3rem, 17vw, 5rem) @md clamp(3.6rem, 7.7vw, 6.7rem);
+  line-height: 0.92;
+}
+
+.hero-title em {
+  color: #c56c4d;
+  font-weight: 500;
+}
+
+.hero-lede {
+  @group.body-copy {}
+
+  max-width: 470px;
+  margin: 23px 0 25px;
+  font-size: 1.04rem;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 11px;
+}
+
+.hero-button {
+  @group.button {}
+}
+
+.hero-button-secondary {
+  @group.button-outline {}
+}
+
+.hero-art {
+  @group.hero-art {}
+}
+
+.hero-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 300px @sm 350px @md 440px;
+}
+
+.hero-art-caption {
+  @group.hero-art-caption {}
+}
+
+.hero-art-caption strong {
+  font-family: Georgia, serif;
+  font-size: 0.93rem;
+  font-weight: 600;
+}
+
+.hero-art-caption span {
+  color: #727b70;
+  font-family: Consolas, monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.journal-section {
+  padding-top: 30px;
+  padding-bottom: 82px;
+}
+
+.section-inner {
+  @group.page-shell {}
+}
+
+.section-heading {
+  @group.section-heading {}
+}
+
+.section-kicker {
+  @group.eyebrow {}
+
+  margin: 0 0 9px;
+}
+
+.section-title {
+  @group.display-copy {}
+
+  margin: 0;
+  font-size: clamp(2.1rem, 4vw, 3.2rem);
+  line-height: 1;
+}
+
+.all-stories {
+  display: none @sm inline;
+  color: #516d55;
+  font-family: "Avenir Next", Avenir, sans-serif;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration-color: #b2c2aa;
+  text-underline-offset: 5px;
+}
+
+.story-grid {
+  display: grid;
+  grid-template-columns: 1fr @sm repeat(2, minmax(0, 1fr)) @md repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.story-card {
+  @group.story-card {}
+
+  transition: transform 180ms ease, box-shadow 180ms ease;
+
+  &:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 24px 55px -36px rgb(38 53 47 / 0.65);
+  }
+
+  &:focus-within {
+    outline: 2px solid #516d55;
+    outline-offset: 4px;
+  }
+}
+
+.story-cover {
+  @group.story-cover {}
+}
+
+.story-cover svg {
+  width: 100%;
+  height: 204px;
+}
+
+.story-content {
+  @group.story-content {}
+}
+
+.category {
+  @group.category {}
+}
+
+.story-title {
+  @group.story-title {}
+}
+
+.story-title a {
+  color: inherit;
+  text-decoration: none;
+
+  &:hover {
+    color: #516d55;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #c56c4d;
+    outline-offset: 3px;
+  }
+}
+
+.story-summary {
+  @group.story-summary {}
+}
+
+.story-meta {
+  @group.story-meta {}
+
+  margin-top: 19px;
+}
+
+.story-meta time::before {
+  content: "·";
+  margin-right: 9px;
+}
+
+.feature-story {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+.feature-story .story-cover {
+  min-height: 220px;
+  order: 0;
+  background: #e8e2ef;
+}
+
+.feature-story .story-cover svg {
+  min-height: 220px;
+}
+
+.feature-story .story-content {
+  padding: 22px;
+}
+
+.feature-story .story-title {
+  font-size: 1.7rem;
+}
+
+.feature-story {
+  @sm {
+    grid-column: span 2;
+  }
+
+  @md {
+    grid-column: span 2;
+    grid-template-columns: minmax(0, 1.04fr) minmax(260px, 0.96fr);
+    min-height: 360px;
+
+    .story-cover {
+      min-height: 100%;
+      order: 2;
+    }
+
+    .story-cover svg {
+      height: 100%;
+      min-height: 360px;
+    }
+
+    .story-content {
+      justify-content: center;
+      padding: 34px;
+    }
+
+    .story-title {
+      font-size: 2.15rem;
+    }
+
+    .story-summary {
+      font-size: 0.94rem;
+    }
+  }
+}
+
+.story-number {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  color: rgb(38 53 47 / 0.55);
+  font-family: Georgia, serif;
+  font-size: 0.78rem;
+  font-style: italic;
+}
+
+.quote-band {
+  padding-top: 22px;
+  padding-bottom: 58px @md 74px;
+}
+
+.pull-quote {
+  @group.pull-quote {}
+
+  max-width: 890px;
+  margin: 0 auto;
+}
+
+.quote-attribution {
+  margin: 15px 0 0 34px;
+  color: #727b70;
+  font-family: Consolas, monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.author-row {
+  @group.author-row {}
+}
+
+.avatar {
+  @group.avatar {}
+}
+
+.author-copy strong,
+.author-copy span {
+  display: block;
+  font-family: "Avenir Next", Avenir, sans-serif;
+}
+
+.author-copy strong {
+  color: #26352f;
+  font-size: 0.77rem;
+}
+
+.author-copy span {
+  margin-top: 3px;
+  color: #727b70;
+  font-size: 0.68rem;
+}
+
+.newsletter {
+  padding-top: 4px;
+  padding-bottom: 78px;
+}
+
+.newsletter-panel {
+  @group.newsletter-panel {}
+}
+
+.newsletter-title {
+  @group.display-copy {}
+
+  margin: 0 0 9px;
+  font-size: clamp(1.8rem, 3vw, 2.5rem);
+  line-height: 1.05;
+}
+
+.newsletter-copy {
+  @group.body-copy {}
+
+  max-width: 500px;
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+.newsletter-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.email-field {
+  @group.email-field {}
+
+  flex: 1 1 180px;
+}
+
+.email-field:focus-visible {
+  outline: 2px solid #516d55;
+  outline-offset: 2px;
+}
+
+.newsletter-submit {
+  @group.button {}
+
+  min-height: 48px;
+  border: 0;
+  cursor: pointer;
+}
+
+.site-footer {
+  @group.site-footer {}
+  @group.page-shell {}
+}
+
+.footer-links {
+  display: flex;
+  gap: 18px;
+}
+
+.footer-links a {
+  color: #516d55;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}

@@ -4,6 +4,11 @@ All notable changes to Xessa are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/). Pre-1.0 syntax changes are called out explicitly.
 
+## [0.1.7] - 2026-11-29
+
+Patch candidate for republishing the compiler and CLI with the latest group-composition and CSSX
+comment fixes. The CLI pins `@xessa/compiler@0.1.7`; the VS Code extension remains at `0.1.4`.
+
 ## [0.1.6] - 2026-11-29
 
 Patch release candidate for `@xessa/compiler` and `@xessa/cli`.
@@ -14,6 +19,10 @@ Patch release candidate for `@xessa/compiler` and `@xessa/cli`.
 - Exact duplicate group declarations are removed only when intervening property families cannot
   affect the cascade; distinct fallback values remain ordered.
 - CSSX `//` line comments now compile away while remaining preserved by the formatter.
+- The formatter keeps adjacent group use sites together inside selector bodies and group definitions,
+  preserves top-level group spacing, and prints empty groups as `@group.name {}`.
+- Style imports expose keyframes through the built-in `$keyframes` namespace; the VS Code grammar
+  now highlights the `styles` import clause.
 
 ### Editor and examples
 
