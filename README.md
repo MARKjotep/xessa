@@ -11,11 +11,11 @@ runtime**, no framework dependency and no editor requirement: `@xessa/compiler` 
 with zero runtime dependencies, the `xessa` CLI drives it from Node or Bun, and the VS Code extension
 is an interface to the same compiler.
 
-Xessa is at **v0.1** — implementation complete. **`0.1.5` is published on npm** for
-`@xessa/compiler` and `@xessa/cli` (owner-confirmed); it includes CSSX package resolution — see
-[docs/release.md](docs/release.md). The release gate passes: 1,454 tests passed, 3 skipped, and all 96
-browser tests passed. The VS Code extension is **not on the Marketplace yet**: version `0.1.3` ships
-as a local VSIX with Marketplace name `xessaa` and display name `Xessa CSS` (PP4b deferred). It is an
+Xessa is at **v0.1** — implementation complete. **`0.1.5` is the latest published npm version** for
+`@xessa/compiler` and `@xessa/cli` (owner-confirmed); the working tree prepares patch `0.1.6` — see
+[docs/release.md](docs/release.md). The release gate passed: 1,457 tests passed, 2 skipped, and all
+96 browser tests passed. The VS Code extension is **not on the Marketplace yet**: version `0.1.4`
+is being prepared as a VSIX with Marketplace name `xessaa` and display name `Xessa CSS`. It is an
 MVP with a deliberately small, honest
 feature set — read [compatibility](docs/compatibility.md) and
 [known limitations](docs/known-limitations.md) before adopting it. The normative language definition
@@ -127,7 +127,7 @@ The VS Code extension is **not published to the Marketplace yet** (PP4b deferred
 VSIX from this checkout and install it by hand:
 
 ```sh
-bun run release:check      # also produces packages/vscode/xessaa-0.1.3.vsix
+bun run release:check      # also produces packages/vscode/xessaa-0.1.4.vsix
 # Extensions view → … → Install from VSIX
 ```
 

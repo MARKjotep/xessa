@@ -3,13 +3,13 @@
 This page records what `bun run release:check` validates, how to publish, and the remaining manual
 steps for the package owners.
 
-**Current status (2026-11-29):** `@xessa/compiler` and `@xessa/cli` `0.1.5` were published (owner-confirmed);
-the CLI pins `@xessa/compiler@0.1.5`. The repository root stays private at `0.1.1` and is not published.
-The last full verification passed: 1,454 tests passed, 3 skipped, 0 failed; all 96 browser tests passed.
-The skips are the VS Code host smoke (the cached launcher aborts in this environment) and two opt-in
-soak tests. The VS Code extension (PP4b) is **not on the Marketplace**; version `0.1.3` is available
-as a local VSIX under publisher `xessa`, Marketplace name `xessaa`, and display name `Xessa CSS`.
-Marketplace publication remains deferred until owner approval.
+**Current status (2026-11-29):** `@xessa/compiler` and `@xessa/cli` `0.1.5` are the latest published npm
+versions (owner-confirmed); the CLI pins `@xessa/compiler@0.1.5`. Patch `0.1.6` for both npm packages
+and extension `0.1.4` are prepared in this working tree, with publication pending. The repository root
+stays private at `0.1.1` and is not published. The latest full verification passed: 1,457 tests passed,
+2 opt-in soak tests skipped, 0 failed; all 96 browser tests passed. The VS Code host ran all 15
+scenarios (1,006 assertions). The extension is not yet on the Marketplace; the local VSIX is
+`xessaa-0.1.4.vsix` under publisher `xessa`, Marketplace name `xessaa`, and display name `Xessa CSS`.
 
 Source files use the `.cssx` extension; the language ID, packages, CLI command and diagnostics stay
 Xessa ([ADR-0013](decisions/ADR-0013-cssx-file-extension.md)).
@@ -26,7 +26,7 @@ It runs, in order:
 2. `bun run test:browser` — Playwright computed-style gate (Chromium required; Firefox/WebKit when
    installed).
 3. `bun run --cwd packages/compiler build` and `bun run --cwd packages/cli build` — emit `dist`.
-4. Package metadata assertion: compiler/CLI/extension names, versions (`0.1.5`, `0.1.5`, `0.1.3`),
+4. Package metadata assertion: compiler/CLI/extension names, versions (`0.1.6`, `0.1.6`, `0.1.4`),
    licences, entry points, the CLI's exact `@xessa/compiler` dependency pin, extension icon and the
    `xessa` language contribution with `.cssx` files.
 5. `npm pack --dry-run --json --workspace @xessa/compiler` and `@xessa/cli` — assert the tarballs
@@ -46,26 +46,25 @@ Each sub-result is printed. `release:check` does not publish anything and does n
 
 ## Manual release steps
 
-Publishing `0.1.5` was completed on 2026-11-29 (owner-confirmed); these steps apply to the next release.
+Publishing `0.1.5` was completed on 2026-11-29 (owner-confirmed); the prepared `0.1.6`/`0.1.4` patch
+release follows these steps.
 
 1. **Metadata URLs are final.** The repository/homepage/bugs URLs are
    `https://github.com/MARKjotep/xessa` (repository `.git` URL, `#readme` homepage and `/issues`
    bugs). `release:check` asserts the extension manifest has a repository URL, homepage and bugs URL;
    the root manifest carries the same metadata. No placeholder remains.
-2. **Publish (owner only), in this order:**
+2. **Publish, in this order:**
    - **Compiler:** `npm publish --workspace @xessa/compiler --access public`.
-   - **CLI:** the CLI pins the compiler to an exact version (`"@xessa/compiler": "0.1.5"`). npm does
+   - **CLI:** the CLI pins the compiler to an exact version (`"@xessa/compiler": "0.1.6"`). npm does
      not rewrite the `workspace:` protocol at pack/publish, so a new compiler release requires
      bumping the CLI dependency to the same version, rebuilding and re-packing the CLI before its own
      publish. Confirm the packed manifest before publishing:
-     `tar -xzOf xessa-cli-0.1.5.tgz package/package.json | grep '@xessa/compiler'`, then
+     `tar -xzOf xessa-cli-0.1.6.tgz package/package.json | grep '@xessa/compiler'`, then
      `npm publish --workspace @xessa/cli --access public`.
-   - **VS Code Marketplace (deferred):** `cd packages/vscode && vsce publish` (publisher `xessa`;
+   - **VS Code Marketplace:** `cd packages/vscode && vsce publish` (publisher `xessa`;
      needs the `xessa` publisher account and Marketplace *Manage* credentials via
-     `npx @vscode/vsce login xessa` or `VSCE_PAT`).
-     Do not run this yet: the owner is testing the local VSIX for a few days (started 2026-11-27);
-     revisit after acceptance. Until then the local VSIX is self-contained and can be distributed by
-     hand.
+     `npx @vscode/vsce login xessa` or `VSCE_PAT`). The owner authorized publication on 2026-11-29;
+     report the actual Marketplace result before marking it published.
 3. Run the post-release checks below against the registry, then update this status and the docs.
 
 ## Post-release checks

@@ -43,7 +43,7 @@ const NO_CSS = '@setup { prefix: "app"; emit-css: false; }\n.map-only { color: r
 const BROKEN = '@setup { prefix: "app"; }\n.button {\n  color: red\n  padding: 4px;\n}\n';
 
 async function findExtension() {
-  return vscode.extensions.all.find((candidate) => candidate.packageJSON?.name === "xessa");
+  return vscode.extensions.all.find((candidate) => candidate.packageJSON?.name === "xessaa");
 }
 
 /** `true` when `relative` exists within `timeoutMs`; `false` at the deadline. */

@@ -4,6 +4,20 @@ All notable changes to Xessa are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/). Pre-1.0 syntax changes are called out explicitly.
 
+## [0.1.6] - 2026-11-29
+
+Patch release candidate for `@xessa/compiler` and `@xessa/cli`.
+
+### Compiler
+
+- Group-definition diagnostics now reflect that nested `@group` composition is supported.
+
+### Editor and examples
+
+- Replacing a group member name preserves an existing block instead of inserting a second `{}`.
+- Nested group composition names receive group syntax highlighting.
+- Added a runnable nested-group composition example.
+
 ## [0.1.5] - 2026-11-29
 
 `@xessa/compiler` and `@xessa/cli` `0.1.5` — **published 2026-11-29** (owner-confirmed). The VS Code

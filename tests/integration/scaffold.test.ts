@@ -49,6 +49,6 @@ describe("workspace scaffold", () => {
     const languageService = await readManifest("packages/language-service/package.json");
     const vscode = await readManifest("packages/vscode/package.json");
     expect(languageService.name).toBe("@xessa/language-service");
-    expect(vscode.name).toBe("xessa");
+    expect(vscode.name).toBe("xessaa");
   });
 });

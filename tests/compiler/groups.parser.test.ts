@@ -210,7 +210,7 @@ describe("declarations-only recovery inside a group block", () => {
 
     expect(codes(diagnostics)).toEqual(["XESSA1001"]);
     expect(diagnostics[0]?.message).toContain("@group.card");
-    expect(diagnostics[0]?.message).toContain("declarations only");
+    expect(diagnostics[0]?.message).toContain("nested @group compositions only");
     const definition = onlyDefinition(ast);
     expect(properties(definition.declarations)).toEqual(["padding", "color"]);
     expect(source.slice(definition.span.start, definition.span.end)).toBe(source);
@@ -230,7 +230,7 @@ describe("declarations-only recovery inside a group block", () => {
     expect(codes(diagnostics)).toEqual(["XESSA1001", "XESSA1001"]);
     for (const diagnostic of diagnostics) {
       expect(diagnostic.message).toContain("@group.card");
-      expect(diagnostic.message).toContain("declarations only");
+      expect(diagnostic.message).toContain("nested @group compositions only");
     }
     const definition = onlyDefinition(ast);
     expect(properties(definition.declarations)).toEqual(["color", "padding"]);

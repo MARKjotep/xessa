@@ -2072,6 +2072,19 @@ describe("group completion", () => {
     expect(items[0]?.insertText).toBe("card {\n  \n}");
   });
 
+  test("replacing a deleted group member keeps its existing block", async () => {
+    const text = ["@group.card { padding: 1px; }", "@group. {}"].join("\n");
+    const state = await analyze(text);
+    const offset = text.lastIndexOf("@group.") + "@group.".length;
+    const result = completionsAt(text, offset, { analysis: state.analysis });
+    const item = suggestion(result, "card");
+
+    expect(item.insertText).toBe("card");
+    expect(accept(text, result, item)).toBe(
+      ["@group.card { padding: 1px; }", "@group.card {}"].join("\n"),
+    );
+  });
+
   test("a definition body completes composition names; a use-site body does not", async () => {
     const text = ["@group.card { padding: 1px; }", "@group.derived {", "  @group.", "}"].join("\n");
     const state = await analyze(text);

@@ -79,9 +79,8 @@ the specification linked above.
 
 ## Install
 
-**0.1.2** is the latest published npm release (published 2026-11-27). The working tree prepares
-compiler `0.1.5`, which adds installed CSSX package imports and is not published yet. Install the
-current release:
+**0.1.5** is the latest published npm release (owner-confirmed). The working tree prepares compiler
+`0.1.6`, a patch for group-composition diagnostics. Install the current release:
 
 ```sh
 npm install @xessa/compiler

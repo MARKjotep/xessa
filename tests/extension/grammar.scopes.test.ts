@@ -190,6 +190,13 @@ scopeSuite("rendered scopes — @group definitions, use sites and members", () =
     expectScoped(useSite, "navy", "support.constant.property-value.css");
   });
 
+  test("a composed group inside a definition uses group-member scopes", () => {
+    const tokens = tokenize("@group.compact { @group.surface { padding: 8px; } }");
+    expectScoped(tokens, "@group", "meta.directive.group.xessa");
+    expectScoped(tokens, "surface", "entity.name.type.group.xessa");
+    expectScoped(tokens, "padding", "support.type.property-name.css");
+  });
+
   test("@group.keyframes is an ordinary group member, unlike $keyframes.spin", () => {
     const tokens = tokenize(
       [

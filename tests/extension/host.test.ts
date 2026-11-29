@@ -79,11 +79,25 @@ function launcherProblem(executable: string): string | undefined {
   Reflect.deleteProperty(env, "ELECTRON_RUN_AS_NODE");
   Reflect.deleteProperty(env, "VSCODE_CWD");
   Reflect.deleteProperty(env, "VSCODE_IPC_HOOK_CLI");
-  const result = spawnSync(executable, ["--version"], {
-    encoding: "utf8",
-    env,
-    timeout: 2_000,
-  });
+  const result = spawnSync(
+    executable,
+    [
+      // A normal profile lets a second Code process forward `--version` to an
+      // already-running editor and exit successfully without printing anything.
+      // Give the probe its own profile so it tests the cached bundle itself,
+      // matching the isolated profile used by `runTests` below.
+      "--version",
+      `--user-data-dir=${join(CACHE_PATH, "launcher-probe-user-data")}`,
+      `--extensions-dir=${join(CACHE_PATH, "launcher-probe-extensions")}`,
+      "--disable-extensions",
+      "--disable-updates",
+    ],
+    {
+      encoding: "utf8",
+      env,
+      timeout: 2_000,
+    },
+  );
   if (result.signal === "SIGABRT") {
     return "cached VS Code launcher aborted with SIGABRT in this host environment";
   }

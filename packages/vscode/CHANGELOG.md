@@ -1,5 +1,11 @@
 # Changelog — Xessa for VS Code
 
+## 0.1.4 — 2026-11-29
+
+- Replacing a group member name preserves the existing group block.
+- Nested `@group` composition names inside definitions receive group syntax highlighting.
+- Patch release for group-composition editor fixes.
+
 ## 0.1.3 — 2026-11-29
 
 - Package imports resolve through the compiler module graph for token, group and keyframe editor

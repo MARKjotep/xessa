@@ -131,7 +131,7 @@ function linkCount(markdown) {
 
 async function findExtension() {
   const extension = vscode.extensions.all.find(
-    (candidate) => candidate.packageJSON?.name === "xessa",
+    (candidate) => candidate.packageJSON?.name === "xessaa",
   );
   if (extension === undefined) throw new Error("Xessa extension is not registered in the host");
   await extension.activate();

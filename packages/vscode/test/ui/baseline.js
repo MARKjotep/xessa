@@ -17,7 +17,7 @@ const host = require("./host.js");
 
 async function findExtension() {
   const extension = vscode.extensions.all.find(
-    (candidate) => candidate.packageJSON?.name === "xessa",
+    (candidate) => candidate.packageJSON?.name === "xessaa",
   );
   return extension;
 }

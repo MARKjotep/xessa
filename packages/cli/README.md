@@ -15,9 +15,8 @@ The CLI depends on `@xessa/compiler`, so the complete spec and docs are installe
 `node_modules/@xessa/compiler/SPECIFICATION.md` and `node_modules/@xessa/compiler/docs/` — available
 offline to npm and CLI users.
 
-**0.1.2** is the latest published npm release (published 2026-11-27). The working tree prepares CLI
-`0.1.5`, pinned to `@xessa/compiler@0.1.5`; this patch adds installed CSSX package imports and is not
-published yet.
+**0.1.5** is the latest published npm release (owner-confirmed). The working tree prepares CLI
+`0.1.6`, pinned to `@xessa/compiler@0.1.6`, for the group-composition diagnostic patch.
 
 ## This README vs the language spec
 

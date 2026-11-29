@@ -45,7 +45,7 @@ function typeAt(tokens, legend, offset) {
 }
 
 function xessaExtension() {
-  return vscode.extensions.all.find((extension) => extension.packageJSON.name === "xessa");
+  return vscode.extensions.all.find((extension) => extension.packageJSON.name === "xessaa");
 }
 
 async function run(t) {

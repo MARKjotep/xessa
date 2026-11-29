@@ -33,7 +33,7 @@ const ENTRY = RESTRICTED_FILES["entry.cssx"];
 const BROKEN = RESTRICTED_FILES["broken.cssx"];
 
 async function findExtension() {
-  return vscode.extensions.all.find((candidate) => candidate.packageJSON?.name === "xessa");
+  return vscode.extensions.all.find((candidate) => candidate.packageJSON?.name === "xessaa");
 }
 
 async function namesOf(directory) {

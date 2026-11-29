@@ -43,7 +43,7 @@ const XESSA_DETAILS = new Set([
 ]);
 
 async function findExtension() {
-  return vscode.extensions.all.find((candidate) => candidate.packageJSON?.name === "xessa");
+  return vscode.extensions.all.find((candidate) => candidate.packageJSON?.name === "xessaa");
 }
 
 async function namesOf(directory) {
