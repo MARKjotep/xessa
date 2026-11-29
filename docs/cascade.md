@@ -310,12 +310,12 @@ color declarations keep their relative order:
 ```
 
 The proof is per-property: a cascade winner for `color` is never affected by a crossed `margin`
-declaration, and moving the run *before* the destination preserves source order, specificity,
+declaration, and moving the run _before_ the destination preserves source order, specificity,
 conditions and `@layer` order. `all` and any value containing `var(` are wildcards; a run containing
 one never merges, and nothing crosses one. The family approximation is conservative (`font-size`
 and `font-family` share `font`), so a missed merge is possible; a changed cascade is not.
 
-### What is *not* done
+### What is _not_ done
 
 - **No reordering promises.** The compiler never promises that a different declaration order would
   compute differently, and never moves declarations to make a variant win.
@@ -369,14 +369,14 @@ bunx playwright test --project=chromium
 
 Specs live in [`tests/browser/specs/`](../tests/browser/specs/):
 
-| Spec | What it proves |
-|---|---|
-| `cascade.pw.ts` | Exact computed values at 320 / 767 / 768 / 1279 / 1280px boundaries. |
-| `themes.pw.ts` | Light/dark, combined `@xl+dark`, runtime custom properties. |
-| `interactions.pw.ts` | Reduced motion, hover, focus and disabled states. |
-| `specificity.pw.ts` | `.card.card` beats `.card`; later duplicate declarations win. |
-| `parity.pw.ts` | Pretty vs minified output produce identical computed styles. |
-| `grouping.pw.ts` | `safe`, `none` and opt-in `merge` produce identical computed styles (ADR-0024). |
+| Spec                 | What it proves                                                                  |
+| -------------------- | ------------------------------------------------------------------------------- |
+| `cascade.pw.ts`      | Exact computed values at 320 / 767 / 768 / 1279 / 1280px boundaries.            |
+| `themes.pw.ts`       | Light/dark, combined `@xl+dark`, runtime custom properties.                     |
+| `interactions.pw.ts` | Reduced motion, hover, focus and disabled states.                               |
+| `specificity.pw.ts`  | `.card.card` beats `.card`; later duplicate declarations win.                   |
+| `parity.pw.ts`       | Pretty vs minified output produce identical computed styles.                    |
+| `grouping.pw.ts`     | `safe`, `none` and opt-in `merge` produce identical computed styles (ADR-0024). |
 
 The harness compiles every scenario through the public `compile()` API and serves generated CSS to
 the browser; no stylesheet is hand-written. Current recorded result (CSSX-BROWSER-01): **96 passed**

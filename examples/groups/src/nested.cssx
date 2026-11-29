@@ -1,0 +1,22 @@
+/*
+* Nested group composition: `compact` starts with every declaration from
+* `surface`, then replaces its padding at the authored position and adds a
+* shadow. The use site can add another declaration after the composed defaults.
+*/
+@setup {
+  module: true;
+}
+
+@group.surface {
+  padding: 16px;
+  border-radius: 12px;
+  background: white;
+}
+
+@group.compact {
+  @group.surface {
+    padding: 8px;
+  }
+
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+}

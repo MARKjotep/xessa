@@ -65,8 +65,10 @@ export const messages = {
     `syntax error: expected '{' to open the ${group} block; the block is required in v0.1 (ADR-0017)`,
   groupConditionalUseSite: (group: string) =>
     `syntax error: conditional group use site "${group} @…" is not supported; an unconditional use-site block is required in v0.1 (ADR-0017)`,
-  groupDeclarationsOnly: (group: string) =>
-    `syntax error: ${group} accepts declarations only; nested rules, conditional blocks and at-rules are not allowed (ADR-0017)`,
+  groupDeclarationsOnly: (group: string, allowComposition: boolean) =>
+    allowComposition
+      ? `syntax error: ${group} accepts declarations and nested @group compositions only; nested rules, conditional blocks and native at-rules are not allowed (ADR-0025)`
+      : `syntax error: ${group} accepts declarations only; nested rules, conditional blocks and at-rules are not allowed (ADR-0025)`,
   groupNotAllowedHere: (group: string, context: string) =>
     `syntax error: ${group} is not allowed inside ${context}; group use sites belong in a rule body (ADR-0017)`,
   unclosedTypeBlock: (construct: string) =>

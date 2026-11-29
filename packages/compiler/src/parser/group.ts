@@ -248,16 +248,28 @@ function parseGroupBody(
       const composition = parseGroupUseSite(ctx);
       if (composition !== undefined) body.push(composition);
     } else if (token.kind === "at-keyword" || token.kind === "modifier") {
-      bag.add("XESSA1001", messages.groupDeclarationsOnly(groupText(name)), cursor.span(token));
+      bag.add(
+        "XESSA1001",
+        messages.groupDeclarationsOnly(groupText(name), allowComposition),
+        cursor.span(token),
+      );
       cursor.index = Math.min(skipAtRule(tokens, cursor.index, cursor.endOffset), tokens.length);
     } else if (token.kind === "lbrace") {
-      bag.add("XESSA1001", messages.groupDeclarationsOnly(groupText(name)), cursor.span(token));
+      bag.add(
+        "XESSA1001",
+        messages.groupDeclarationsOnly(groupText(name), allowComposition),
+        cursor.span(token),
+      );
       cursor.index = Math.min(
         skipBalancedBlock(tokens, cursor.index, cursor.endOffset),
         tokens.length,
       );
     } else if (classifyStatement(cursor) === "rule") {
-      bag.add("XESSA1001", messages.groupDeclarationsOnly(groupText(name)), cursor.span(token));
+      bag.add(
+        "XESSA1001",
+        messages.groupDeclarationsOnly(groupText(name), allowComposition),
+        cursor.span(token),
+      );
       cursor.index = Math.min(
         skipStatementBlock(tokens, cursor.index, cursor.endOffset),
         tokens.length,

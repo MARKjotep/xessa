@@ -2156,9 +2156,14 @@ function groupItem(
   analysis: AnalyzeResult,
   entry: GroupVisibility,
   typed: string,
+  keepExistingBlock: boolean,
 ): CompletionSuggestion | undefined {
   if (!entry.name.startsWith(typed)) return undefined;
-  const skeleton = `${entry.name} {\n  \n}`;
+  // When a group name is being replaced in an existing `@group.name {}`
+  // construct, the authored braces remain outside the replacement range. Only
+  // insert the member name in that case; otherwise completing a name creates a
+  // second block immediately after the existing one.
+  const insertion = keepExistingBlock ? entry.name : `${entry.name} {\n  \n}`;
   if (entry.kind === "ambiguous") {
     const modules = entry.candidates.map((candidate) => groupModuleLabel(analysis, candidate.file));
     return {
@@ -2166,7 +2171,7 @@ function groupItem(
       kind: "group",
       detail: `ambiguous group — ${modules.join(" and ")}`,
       documentation: `Multiple visible definitions of \`@group.${entry.name}\`. The compiler reports XESSA2001 at a use site until one import is removed or a local definition is added.`,
-      insertText: skeleton,
+      insertText: insertion,
       sortText: `2-${entry.name}`,
     };
   }
@@ -2178,7 +2183,7 @@ function groupItem(
       ? "group — defined in this file"
       : `group — defined in ${groupModuleLabel(analysis, entry.symbol.file)}`,
     documentation: `**@group.${entry.name}** — ${local ? "defined in this file" : `defined in ${groupModuleLabel(analysis, entry.symbol.file)}`}\n\nDefaults:\n${groupDefaultLines(entry.symbol).join("\n")}`,
-    insertText: skeleton,
+    insertText: insertion,
     sortText: `${local ? "0" : "1"}-${entry.name}`,
   };
 }
@@ -3360,13 +3365,16 @@ export function completionsAt(
     }
     case "group-member": {
       const replaceStart = offset - context.word.length;
+      let afterMember = offset;
+      while (/\s/.test(text[afterMember] ?? "")) afterMember++;
+      const keepExistingBlock = text[afterMember] === "{";
       // Composition is a definition-body statement (ADR-0025). Inside a
       // use-site block a nested `@group.*` is still XESSA1001, so that position
       // offers no group names at all.
       if (findEnclosingGroupUseSite(analysis, offset)) return result([], replaceStart);
       const items: CompletionSuggestion[] = [];
       for (const entry of analysis.groups) {
-        const item = groupItem(analysis, entry, context.word);
+        const item = groupItem(analysis, entry, context.word, keepExistingBlock);
         if (item !== undefined) items.push(item);
       }
       return result(items, replaceStart);

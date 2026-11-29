@@ -2,7 +2,7 @@
   {
     "code": "XESSA1001",
     "severity": "error",
-    "messageContains": "accepts declarations only",
+    "messageContains": "accepts declarations and nested @group compositions only",
     "span": { "line": 3, "col": 3 }
   }
 ]

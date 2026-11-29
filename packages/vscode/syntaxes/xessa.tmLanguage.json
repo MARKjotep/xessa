@@ -904,6 +904,9 @@
           "include": "#comment"
         },
         {
+          "include": "#group-use"
+        },
+        {
           "include": "#block"
         },
         {

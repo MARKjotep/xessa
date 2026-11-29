@@ -8,6 +8,7 @@
 
 /* `styles` is the only import form that exposes group definitions (ADR-0017 decision (a)). */
 @use "./chrome.cssx" styles;
+@use "./nested.cssx" styles;
 
 @use "./theme.cssx" as theme styles;
 
@@ -91,4 +92,11 @@
 /* The entry's 40px token is real; it just never reaches the group defaults. */
 .local-token {
   margin-top: $chrome-padding;
+}
+
+/* The imported `compact` group composes `surface` before these local overrides. */
+.nested-card {
+  @group.compact {
+    border-radius: 6px;
+  }
 }

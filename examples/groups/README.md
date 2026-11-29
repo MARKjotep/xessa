@@ -1,15 +1,17 @@
 # Groups example
 
-One build that exercises reusable declaration groups (`@group.<name>`, [ADR-0017](../docs/decisions/ADR-0017-reusable-declaration-groups.md)):
-two groups defined once in a style-imported module and customized at each use site through the
-ordinary cascade — no new runtime, no generated code, no CSS emitted for the definitions.
+One build that exercises reusable declaration groups (`@group.<name>`, [ADR-0017](../docs/decisions/ADR-0017-reusable-declaration-groups.md))
+and nested group composition ([ADR-0025](../docs/decisions/ADR-0025-group-composition.md)). Groups
+are defined in style-imported modules and customized at use sites through the ordinary cascade — no
+new runtime, no generated code, no CSS emitted for definitions.
 
 ```text
 groups/
   xessa.config.json        minimal config: project prefix `ui` only
   src/chrome.cssx          `@group.chrome` and `@group.elevated` plus tokens; `module: true`
+  src/nested.cssx          `@group.compact` composes `@group.surface` (ADR-0025)
   src/theme.cssx           runtime `surface`/`accent` tokens; `module: true`, imported with `styles`
-  src/entry.cssx           both `styles` imports, a same-named local token, one rule per behaviour
+  src/entry.cssx           three `styles` imports, a same-named local token, one rule per behaviour
   generated/styles/app.css
   generated/maps/app.map.js
   generated/maps/app.map.d.ts
@@ -35,7 +37,7 @@ cd examples/groups && xessa build
 ## What it demonstrates
 
 - **Definitions are inert.** `chrome.cssx` authors `@group.chrome` and `@group.elevated`; neither
-  appears in the CSS. Only the five entry use sites expand, so an unused group would cost nothing.
+  appears in the CSS. Only the six entry use sites expand, so an unused group would cost nothing.
 - **Overrides are emergent cascade.** `.ui-card` emits the group's defaults (`padding: 12px`,
   radius, border, `box-sizing`) and then the use-site `padding: 20px` as a second declaration. The
   later declaration wins at equal specificity; both stay in the output. Nothing is filtered,
@@ -62,14 +64,17 @@ cd examples/groups && xessa build
 - **Visibility.** Only `@use "./chrome.cssx" styles;` exposes the groups. A token-only import would
   expose none (ADR-0017 decision (a)); `theme.cssx` is imported with `styles` so its `:root` block
   is emitted.
+- **Nested group composition.** `nested.cssx` defines `compact` by composing `surface`, overriding
+  its padding, and adding a shadow. `.ui-nested-card` applies the effective group and overrides its
+  radius at the use site (ADR-0025).
 - `classes.prefix: "ui"` is the only project setting (the config demonstrates a non-default value).
   It prefixes entry classes (`ui-card`) and runtime properties (`--ui-surface`); no prefix leaks
   into the imported modules, which self-declare `module: true`.
 
 These are **declaration groups, not mixins**. v0.1 is non-parametric and unconditional: no
-parameters, interpolation or `@apply`; no group chaining; no conditional or variant use sites; no
-bare `@group.<name>;` include; no `$group.<name>` values; and no cross-module group renaming or
-re-export (ADR-0017 §9, SPECIFICATION.md §3.7).
+parameters, interpolation or `@apply`; composition is available inside definitions only; no
+conditional or variant use sites, bare `@group.<name>;` include or `$group.<name>` values; and no
+cross-module group renaming or re-export (ADR-0017 §9, ADR-0025, SPECIFICATION.md §3.7).
 
 Rebuilding after editing a source updates `generated/`; the build exits 1 on any error diagnostic
 and leaves the last successful artifacts untouched.
