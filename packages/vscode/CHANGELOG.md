@@ -1,5 +1,11 @@
 # Changelog — Xessa for VS Code
 
+## 0.1.3 — 2026-11-29
+
+- Package imports resolve through the compiler module graph for token, group and keyframe editor
+  features; package manifest changes refresh open CSSX documents.
+- Local VSIX patch release for CSSX package resolution; Marketplace publication remains deferred.
+
 ## 0.1.2 — 2026-11-28
 
 - Composed group defaults flow into use sites; hover and derived-definition labels show the

@@ -16,7 +16,7 @@
  */
 
 import { type FSWatcher, watch } from "node:fs";
-import { stat } from "node:fs/promises";
+import { readdir, stat } from "node:fs/promises";
 import type { CliInvocation } from "../args.js";
 import type { CliConfig } from "../config.js";
 import { staticDirectoryPrefix } from "../glob.js";
@@ -90,10 +90,15 @@ export async function runWatch(options: WatchOptions): Promise<number> {
   };
 
   const watchers = new Map<string, FSWatcher>();
+  const directorySnapshots = new Map<string, string>();
+  const sourceSnapshots = new Map<string, string>();
   const pending = new Set<string>();
   let pendingUnknown = false;
   let pendingConfig = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let pollTimer: ReturnType<typeof setInterval> | undefined;
+  let polling = false;
+  let pollInProgress = false;
   let wake: (() => void) | undefined;
   /**
    * Latched wakeup. `notify()` runs while no waiter exists (the build cycle is
@@ -143,6 +148,10 @@ export async function runWatch(options: WatchOptions): Promise<number> {
 
   const closeAll = (): void => {
     clearTimer();
+    if (pollTimer !== undefined) {
+      clearInterval(pollTimer);
+      pollTimer = undefined;
+    }
     for (const watcher of watchers.values()) watcher.close();
     watchers.clear();
   };
@@ -151,6 +160,117 @@ export async function runWatch(options: WatchOptions): Promise<number> {
     notify();
   };
   signal.addEventListener("abort", onAbort, { once: true });
+
+  /**
+   * Some hosts exhaust their per-process filesystem watcher quota. Keep the
+   * watch command useful there by polling the same source directories and
+   * known source files, while routing changes through the usual debounce.
+   */
+  const enablePollingFallback = (): void => {
+    if (polling) return;
+    polling = true;
+    pollTimer = setInterval(() => void pollFilesystem(), 80);
+  };
+
+  const pollFilesystem = async (): Promise<void> => {
+    if (!polling || pollInProgress || signal.aborted) return;
+    pollInProgress = true;
+    try {
+      for (const directory of desiredDirectories()) {
+        let visible: string;
+        try {
+          const entries = await readdir(directory, { withFileTypes: true });
+          visible = entries
+            .filter((entry) => {
+              const relative = relativePosix(state.context.root, joinPosix(directory, entry.name));
+              return (
+                relative !== MANIFEST_FILENAME &&
+                !relative.endsWith(".cssx-tmp") &&
+                !state.artifacts.has(relative)
+              );
+            })
+            .map((entry) => `${entry.name}\0${entry.isDirectory() ? "d" : "f"}`)
+            .sort()
+            .join("\n");
+        } catch {
+          visible = "";
+        }
+        const previous = directorySnapshots.get(directory);
+        directorySnapshots.set(directory, visible);
+        if (previous === undefined || previous === visible) continue;
+
+        const oldEntries = new Map(
+          previous
+            .split("\n")
+            .filter(Boolean)
+            .map((item) => {
+              const separator = item.lastIndexOf("\0");
+              return [item.slice(0, separator), item.slice(separator + 1)] as const;
+            }),
+        );
+        const nextEntries = new Map(
+          visible
+            .split("\n")
+            .filter(Boolean)
+            .map((item) => {
+              const separator = item.lastIndexOf("\0");
+              return [item.slice(0, separator), item.slice(separator + 1)] as const;
+            }),
+        );
+        for (const name of new Set([...oldEntries.keys(), ...nextEntries.keys()])) {
+          if (oldEntries.get(name) === nextEntries.get(name)) continue;
+          const absolute = joinPosix(directory, name);
+          if (oldEntries.get(name) === "d" || nextEntries.get(name) === "d") {
+            schedule(null);
+          } else if (name.endsWith(".cssx") || absolute === state.config?.file) {
+            schedule(absolute);
+          } else {
+            schedule(null);
+          }
+        }
+      }
+
+      const trackedFiles = new Set(state.sources);
+      if (state.config !== null) {
+        trackedFiles.add(relativePosix(state.context.root, state.config.file));
+      }
+      for (const source of trackedFiles) {
+        const absolute = joinPosix(state.context.root, source);
+        let signature = "missing";
+        try {
+          const info = await stat(absolute);
+          signature = `${info.mtimeMs}:${info.size}:${info.ino}`;
+        } catch {
+          // Keep the missing marker so deletion is observed exactly once.
+        }
+        const previous = sourceSnapshots.get(source);
+        sourceSnapshots.set(source, signature);
+        if (previous !== undefined && previous !== signature) schedule(absolute);
+      }
+    } finally {
+      pollInProgress = false;
+    }
+  };
+
+  const desiredDirectories = (): Set<string> => {
+    const desired = new Set<string>();
+    desired.add(state.context.root);
+    if (state.config !== null) desired.add(dirnamePosix(state.config.file));
+    for (const source of state.sources) {
+      desired.add(dirnamePosix(joinPosix(state.context.root, source)));
+    }
+    for (const pattern of state.config?.include ?? []) {
+      const prefix = staticDirectoryPrefix(pattern);
+      desired.add(prefix === "" ? state.context.root : joinPosix(state.context.root, prefix));
+    }
+    return desired;
+  };
+
+  // The CLI is also exercised directly from TypeScript under Bun in the test
+  // suite. Bun's Node-compatible fs.watch can be unavailable without emitting
+  // an error, so use the same fallback there instead of waiting for an error
+  // event that the compatibility layer never raises.
+  if (process.versions.bun !== undefined) enablePollingFallback();
 
   const watchDirectory = (directory: string): void => {
     if (watchers.has(directory)) return;
@@ -188,30 +308,30 @@ export async function runWatch(options: WatchOptions): Promise<number> {
       });
       watcher.on("error", () => {
         watchers.delete(directory);
+        enablePollingFallback();
       });
       watchers.set(directory, watcher);
     } catch {
       // Missing or unwatchable directories are skipped; rediscovery retries.
+      enablePollingFallback();
     }
   };
 
-  const syncWatchers = (): void => {
-    const desired = new Set<string>();
-    desired.add(state.context.root);
-    if (state.config !== null) desired.add(dirnamePosix(state.config.file));
-    for (const source of state.sources) {
-      desired.add(dirnamePosix(joinPosix(state.context.root, source)));
-    }
-    for (const pattern of state.config?.include ?? []) {
-      const prefix = staticDirectoryPrefix(pattern);
-      desired.add(prefix === "" ? state.context.root : joinPosix(state.context.root, prefix));
-    }
+  const syncWatchers = async (): Promise<void> => {
+    const desired = desiredDirectories();
     for (const directory of desired) watchDirectory(directory);
     for (const [directory, watcher] of watchers) {
       if (desired.has(directory)) continue;
       watcher.close();
       watchers.delete(directory);
     }
+    for (const directory of directorySnapshots.keys()) {
+      if (!desired.has(directory)) directorySnapshots.delete(directory);
+    }
+    // Allow asynchronous watcher errors to surface before the initial ready
+    // event, then establish a polling baseline before callers can edit files.
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    if (polling) await pollFilesystem();
   };
 
   const updateGraph = (report: Awaited<ReturnType<typeof executeBuild>>["report"]): void => {
@@ -261,7 +381,7 @@ export async function runWatch(options: WatchOptions): Promise<number> {
     }
     // Watchers must be attached (or refreshed) before the build event is
     // reported, so consumers that react to the event cannot race attachment.
-    syncWatchers();
+    await syncWatchers();
     if (outcome === undefined) return;
     if (outcome.stale) {
       writeLine("xessa watch: discarded a stale build generation");

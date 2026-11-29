@@ -3,16 +3,13 @@
 This page records what `bun run release:check` validates, how to publish, and the remaining manual
 steps for the package owners.
 
-**Current status (2026-11-28):** **`0.1.2` is live on npm** for `@xessa/compiler` and `@xessa/cli`
-(published 2026-11-27; compiler **436 files**, CLI **89 files**, both `gitHead 2e2febe`). The working
-tree prepares `0.1.4` for both packages, including the CLI's exact `@xessa/compiler@0.1.4` pin; it is
-**not published yet**. The repository root stays private at `0.1.1` and is not published (npm
-rejected the unscoped `xessa` name as too similar to an existing package). The local gate is green and
-a clean registry install of `0.1.2` was verified (see the registry audit below). The VS Code extension
-(PP4b) is **not on the Marketplace**: the owner installed a local VSIX directly and is testing it for
-a few days (started 2026-11-27). Marketplace publication remains deferred until that testing passes;
-the extension is `0.1.2` and the local VSIX is the interim distribution. Publishing anything needs
-explicit owner authorization.
+**Current status (2026-11-29):** `@xessa/compiler` and `@xessa/cli` `0.1.5` were published (owner-confirmed);
+the CLI pins `@xessa/compiler@0.1.5`. The repository root stays private at `0.1.1` and is not published.
+The last full verification passed: 1,454 tests passed, 3 skipped, 0 failed; all 96 browser tests passed.
+The skips are the VS Code host smoke (the cached launcher aborts in this environment) and two opt-in
+soak tests. The VS Code extension (PP4b) is **not on the Marketplace**; version `0.1.3` is available
+as a local VSIX under publisher `xessa`, Marketplace name `xessaa`, and display name `Xessa CSS`.
+Marketplace publication remains deferred until owner approval.
 
 Source files use the `.cssx` extension; the language ID, packages, CLI command and diagnostics stay
 Xessa ([ADR-0013](decisions/ADR-0013-cssx-file-extension.md)).
@@ -29,7 +26,7 @@ It runs, in order:
 2. `bun run test:browser` — Playwright computed-style gate (Chromium required; Firefox/WebKit when
    installed).
 3. `bun run --cwd packages/compiler build` and `bun run --cwd packages/cli build` — emit `dist`.
-4. Package metadata assertion: compiler/CLI/extension names, versions (`0.1.4`, `0.1.4`, `0.1.2`),
+4. Package metadata assertion: compiler/CLI/extension names, versions (`0.1.5`, `0.1.5`, `0.1.3`),
    licences, entry points, the CLI's exact `@xessa/compiler` dependency pin, extension icon and the
    `xessa` language contribution with `.cssx` files.
 5. `npm pack --dry-run --json --workspace @xessa/compiler` and `@xessa/cli` — assert the tarballs
@@ -42,14 +39,14 @@ It runs, in order:
    `xessa build` from the example directory, which discovers the default `**/*.cssx` scope under the
    example's own `package.json` boundary ([ADR-0023](decisions/ADR-0023-zero-config-defaults.md)).
 7. `bun run --cwd packages/vscode build` and `bunx @vscode/vsce package --no-dependencies` in
-   `packages/vscode`; the gate fails if packaging fails, and the produced `xessa-<version>.vsix` is
+   `packages/vscode`; the gate fails if packaging fails, and the produced `xessaa-<version>.vsix` is
    the release artifact.
 
 Each sub-result is printed. `release:check` does not publish anything and does not commit.
 
 ## Manual release steps
 
-Publishing `0.1.2` was completed on 2026-11-27; these steps apply to the next release.
+Publishing `0.1.5` was completed on 2026-11-29 (owner-confirmed); these steps apply to the next release.
 
 1. **Metadata URLs are final.** The repository/homepage/bugs URLs are
    `https://github.com/MARKjotep/xessa` (repository `.git` URL, `#readme` homepage and `/issues`
@@ -57,14 +54,15 @@ Publishing `0.1.2` was completed on 2026-11-27; these steps apply to the next re
    the root manifest carries the same metadata. No placeholder remains.
 2. **Publish (owner only), in this order:**
    - **Compiler:** `npm publish --workspace @xessa/compiler --access public`.
-   - **CLI:** the CLI pins the compiler to an exact version (`"@xessa/compiler": "0.1.4"`). npm does
+   - **CLI:** the CLI pins the compiler to an exact version (`"@xessa/compiler": "0.1.5"`). npm does
      not rewrite the `workspace:` protocol at pack/publish, so a new compiler release requires
      bumping the CLI dependency to the same version, rebuilding and re-packing the CLI before its own
      publish. Confirm the packed manifest before publishing:
-     `tar -xzOf xessa-cli-0.1.4.tgz package/package.json | grep '@xessa/compiler'`, then
+     `tar -xzOf xessa-cli-0.1.5.tgz package/package.json | grep '@xessa/compiler'`, then
      `npm publish --workspace @xessa/cli --access public`.
    - **VS Code Marketplace (deferred):** `cd packages/vscode && vsce publish` (publisher `xessa`;
-     needs a PAT with Marketplace *Manage* scope via `npx @vscode/vsce login xessa` or `VSCE_PAT`).
+     needs the `xessa` publisher account and Marketplace *Manage* credentials via
+     `npx @vscode/vsce login xessa` or `VSCE_PAT`).
      Do not run this yet: the owner is testing the local VSIX for a few days (started 2026-11-27);
      revisit after acceptance. Until then the local VSIX is self-contained and can be distributed by
      hand.
@@ -75,12 +73,12 @@ Publishing `0.1.2` was completed on 2026-11-27; these steps apply to the next re
 From a clean environment with no workspace symlinks:
 
 ```sh
-npm view @xessa/compiler version     # 0.1.2
-npm view @xessa/cli version          # 0.1.2
+npm view @xessa/compiler version     # 0.1.5
+npm view @xessa/cli version          # 0.1.5
 mkdir -p /tmp/xessa-release && cd /tmp/xessa-release
-npm init -y && npm i @xessa/cli@0.1.2
-npx @xessa/cli --version             # 0.1.2
-bunx @xessa/cli@0.1.2 --version
+npm init -y && npm i @xessa/cli@0.1.5
+npx @xessa/cli --version             # 0.1.5
+bunx @xessa/cli@0.1.5 --version
 ```
 
 - The unscoped `xessa` package is not published; `npx @xessa/cli` resolves the CLI package, and after
@@ -108,9 +106,9 @@ future `0.1.3` docs patch — **do not republish 0.1.2**.
 | Artifact | Value |
 |---|---|
 | Repository root | private workspace package `xessa`, `0.1.1` (not published; npm rejected the unscoped name as too similar) |
-| `@xessa/compiler` | `0.1.2` live (published 2026-11-27, `gitHead 2e2febe`), MIT, `dist/**` + `src/**` payload plus package `README.md`/`LICENSE`, `SPECIFICATION.md` and the full `docs/` tree (436 files at pack time); `0.1.4` prepared in the repository, **not published** |
-| `@xessa/cli` | `0.1.2` live (published 2026-11-27, `gitHead 2e2febe`), MIT, `dist/**` + `src/**` plus package `README.md`/`LICENSE`; `bin.xessa` → `dist/index.js`; depends on exactly `@xessa/compiler@0.1.2` (89 files); `0.1.4` prepared in the repository, **not published**, pins `@xessa/compiler@0.1.4` |
-| VS Code extension | marketplace `name: xessa`, `version: 0.1.2` (local VSIX only, not on the Marketplace), publisher `xessa`, `icon: media/icon.png`, language `xessa` with `.cssx` |
+| `@xessa/compiler` | `0.1.5` latest published (owner-confirmed) |
+| `@xessa/cli` | `0.1.5` latest published (owner-confirmed), pins `@xessa/compiler@0.1.5` |
+| VS Code extension | marketplace `name: xessaa`, `version: 0.1.3` (local VSIX only, not on the Marketplace), publisher `xessa`, `icon: media/icon.png`, language `xessa` with `.cssx` |
 | Language service | `@xessa/language-service` `0.1.0`, `private: true` (internal editor service, not an npm artifact) |
 | Diagnostics | `XESSA####` (unchanged) |
 
@@ -127,7 +125,7 @@ package after installing it. The root has no dependencies and no build step.
 ## Extension packaging (vsce)
 
 `vsce` requires an unscoped lowercase extension `name` (`^[a-z0-9][a-z0-9-]*$`). The manifest is
-named `xessa`; `displayName` stays `Xessa`. The extension also ships `LICENSE` and the Xessa brand
+named `xessaa`; `displayName` is `Xessa CSS`. The extension also ships `LICENSE` and the Xessa brand
 assets (`icon.png`, `media/icon.png`, `media/file-icon.png`).
 `packages/vscode/.vscodeignore` excludes `src/`, `test/` and `tsconfig.json`; the VSIX carries the
 runtime payload (`out/`, `dist/`, `syntaxes/`, `media/`, `language-configuration.json`).

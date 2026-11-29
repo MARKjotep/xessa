@@ -302,9 +302,9 @@ describe("UI acceptance scopes", () => {
 
 describe("VS Code manifest", () => {
   test("declares publisher, engine, activation and an existing entry point", () => {
-    expect(typeof manifest.name).toBe("string");
+    expect(manifest.name).toBe("xessaa");
     expect(manifest.publisher).toBe("xessa");
-    expect(manifest.displayName).toBe("Xessa");
+    expect(manifest.displayName).toBe("Xessa CSS");
     expect(manifest.engines?.vscode).toMatch(/^\^\d+\.\d+\.\d+$/);
     expect(manifest.activationEvents).toContain("onLanguage:xessa");
     expect(manifest.main).toBeTruthy();

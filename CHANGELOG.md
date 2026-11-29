@@ -4,6 +4,24 @@ All notable changes to Xessa are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/). Pre-1.0 syntax changes are called out explicitly.
 
+## [0.1.5] - 2026-11-29
+
+`@xessa/compiler` and `@xessa/cli` `0.1.5` — **published 2026-11-29** (owner-confirmed). The VS Code
+extension moves to `0.1.3` (local VSIX; Marketplace publication remains deferred).
+
+### Compiler
+
+- `@use` resolves installed scoped and unscoped npm packages through workspace-bounded `node_modules`
+  lookup. Exact package `exports` entries can select `.cssx` sources through the `xessa` condition;
+  package manifests are tracked as watch dependencies (ADR-0026).
+
+### Editor and CLI
+
+- Editor token, group, and keyframe analysis follows package-resolved module edges, and package
+  manifest changes invalidate consumer analysis.
+- CLI JSON reports package manifests separately in `watchDependencies`, preserving CSSX module
+  paths in `dependencies`.
+
 ## [0.1.4] - 2026-11-28
 
 `@xessa/compiler` and `@xessa/cli` `0.1.4` — **not yet published**. The VS Code extension moves to

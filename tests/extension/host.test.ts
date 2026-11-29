@@ -73,6 +73,28 @@ function cachedExecutable(
   return undefined;
 }
 
+/** A cached app bundle may be present but unusable in a nested Electron host. */
+function launcherProblem(executable: string): string | undefined {
+  const env = { ...process.env };
+  Reflect.deleteProperty(env, "ELECTRON_RUN_AS_NODE");
+  Reflect.deleteProperty(env, "VSCODE_CWD");
+  Reflect.deleteProperty(env, "VSCODE_IPC_HOOK_CLI");
+  const result = spawnSync(executable, ["--version"], {
+    encoding: "utf8",
+    env,
+    timeout: 2_000,
+  });
+  if (result.signal === "SIGABRT") {
+    return "cached VS Code launcher aborted with SIGABRT in this host environment";
+  }
+  if (result.error?.code === "ETIMEDOUT") return undefined;
+  const output = `${result.stdout ?? ""}\n${result.stderr ?? ""}`;
+  if (result.status !== 0 || !/^\s*\d+\.\d+\.\d+/m.test(output)) {
+    return `cached VS Code launcher did not report a VS Code version (exit ${result.status ?? "unknown"})`;
+  }
+  return undefined;
+}
+
 function ensureBuild(): void {
   // Rebuild unconditionally: a stale `dist/extension.js` would let the host
   // suite pass against code that no longer exists in the working tree now that
@@ -105,15 +127,19 @@ function ensureBuild(): void {
 
 const testElectron = loadTestElectron();
 const cached = testElectron === undefined ? undefined : cachedExecutable(testElectron);
+const cachedProblem = cached === undefined ? undefined : launcherProblem(cached.executable);
 const allowDownload = process.env.XESSA_EXTENSION_HOST_DOWNLOAD === "1";
-const runnable = testElectron !== undefined && (cached !== undefined || allowDownload);
+const runnable =
+  testElectron !== undefined &&
+  ((cached !== undefined && cachedProblem === undefined) ||
+    (cached === undefined && allowDownload));
 
 const skipReason =
   testElectron === undefined
     ? "@vscode/test-electron is not installed (bun install did not provide it)"
     : cached === undefined
       ? `no cached VS Code test build in ${CACHE_PATH}; run "XESSA_EXTENSION_HOST_DOWNLOAD=1 bun test tests/extension/host.test.ts" once (network download, ~120 MB)`
-      : "";
+      : (cachedProblem ?? "");
 
 if (!runnable) {
   describe.skip(`extension host smoke (skipped: ${skipReason})`, () => {
@@ -123,22 +149,35 @@ if (!runnable) {
   test("extension host activates providers and commands", { timeout: 300_000 }, async () => {
     ensureBuild();
     const electron = testElectron as TestElectron;
-    const code = await electron.runTests({
-      extensionDevelopmentPath: EXTENSION_ROOT,
-      extensionTestsPath: join(EXTENSION_ROOT, "test", "suite.js"),
-      launchArgs: [
-        join(EXTENSION_ROOT, "test", "fixtures"),
-        "--disable-extensions",
-        "--skip-welcome",
-        "--skip-release-notes",
-        // Keep profile state inside the ignored cache (not the repo root).
-        `--user-data-dir=${join(CACHE_PATH, "user-data")}`,
-        `--extensions-dir=${join(CACHE_PATH, "extensions")}`,
-      ],
-      ...(cached === undefined
-        ? { version: "stable", cachePath: CACHE_PATH }
-        : { vscodeExecutablePath: cached.executable }),
-    });
+    // Electron checks this variable by presence, not by its value. The IDE can
+    // set it for its own Electron-hosted processes; remove it only while the
+    // VS Code child starts, otherwise Electron treats the workspace path as a
+    // Node entry point.
+    const electronRunAsNode = process.env.ELECTRON_RUN_AS_NODE;
+    Reflect.deleteProperty(process.env, "ELECTRON_RUN_AS_NODE");
+    let code: number;
+    try {
+      code = await electron.runTests({
+        extensionDevelopmentPath: EXTENSION_ROOT,
+        extensionTestsPath: join(EXTENSION_ROOT, "test", "suite.js"),
+        launchArgs: [
+          join(EXTENSION_ROOT, "test", "fixtures"),
+          "--disable-extensions",
+          "--skip-welcome",
+          "--skip-release-notes",
+          // Keep profile state inside the ignored cache (not the repo root).
+          `--user-data-dir=${join(CACHE_PATH, "user-data")}`,
+          `--extensions-dir=${join(CACHE_PATH, "extensions")}`,
+        ],
+        ...(cached === undefined
+          ? { version: "stable", cachePath: CACHE_PATH }
+          : { vscodeExecutablePath: cached.executable }),
+      });
+    } finally {
+      if (electronRunAsNode !== undefined) {
+        process.env.ELECTRON_RUN_AS_NODE = electronRunAsNode;
+      }
+    }
     expect(code).toBe(0);
   });
 }
@@ -147,7 +186,9 @@ if (!runnable) {
 test("host test environment summary", () => {
   console.log(
     `[xessa host] test-electron=${testElectron === undefined ? "missing" : "installed"} cached=${
-      cached === undefined ? "none" : cached.version
+      cached === undefined
+        ? "none"
+        : `${cached.version}${cachedProblem === undefined ? "" : " (unlaunchable)"}`
     } runnable=${runnable}`,
   );
   expect(true).toBe(true);

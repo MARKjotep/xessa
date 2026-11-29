@@ -11,12 +11,11 @@
  *   so assertions run against settled files;
  * - every await is bounded (10 s) and names itself in the failure message.
  *
- * No fixed sleeps are used. Tests are skipped only when the environment cannot
- * deliver non-recursive filesystem events at all.
+ * No fixed sleeps are used. The command's polling fallback keeps these cases
+ * available on hosts that cannot deliver native filesystem events.
  */
 
 import { afterEach, describe, expect, test } from "bun:test";
-import { watch } from "node:fs";
 import { rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
@@ -33,8 +32,6 @@ const temporaryProjects: string[] = [];
 afterEach(async () => {
   await Promise.all(temporaryProjects.splice(0).map((directory) => cleanup(directory)));
 });
-
-const fsEventsSupported = await supportsFsEvents();
 
 /** Bound for every event/file await, generous enough for loaded CI machines. */
 const WAIT_TIMEOUT_MS = 10_000;
@@ -207,7 +204,7 @@ function startWatch(root: string): WatchHarness {
   };
 }
 
-describe.skipIf(!fsEventsSupported)("xessa watch", () => {
+describe("xessa watch", () => {
   test("rebuilds only the affected entry and ignores generated-output writes", async () => {
     const root = await createWatchProject();
     temporaryProjects.push(root);
@@ -399,31 +396,4 @@ async function createWatchProject(): Promise<string> {
     `${setup("card.css", "card.map.js")}\n@use "./tokens/theme.cssx" as theme;\n.card {\n  padding: $theme.spacing;\n}\n`,
   );
   return root;
-}
-
-/** Probe whether this environment delivers non-recursive filesystem events. */
-async function supportsFsEvents(): Promise<boolean> {
-  const directory = await createTempDirectory("xessa-fs-events-");
-  try {
-    let seen = false;
-    const watcher = watch(directory, () => {
-      seen = true;
-    });
-    try {
-      const deadline = Date.now() + 5_000;
-      // Re-write until an event arrives; the probe tolerates slow or delayed
-      // delivery under load instead of silently skipping real coverage.
-      while (!seen && Date.now() < deadline) {
-        await writeFile(join(directory, "probe.txt"), `probe ${Date.now()}`);
-        for (let wait = 0; wait < 8 && !seen; wait += 1) {
-          await new Promise((resolve) => setTimeout(resolve, 25));
-        }
-      }
-      return seen;
-    } finally {
-      watcher.close();
-    }
-  } finally {
-    await rm(directory, { recursive: true, force: true });
-  }
 }
