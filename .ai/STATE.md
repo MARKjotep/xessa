@@ -64,4 +64,5 @@
   `packages/vscode/xessaa-0.1.6.vsix` (17 files, 271.68 KB). `git diff --check` passed. The full
   release gate and test suites were not run for this packaging request.
 - **Publication:** No npm or Marketplace publication performed.
-- **Next:** Commit and push the prepared patch candidate.
+- **Commit/push:** `0358987` (`feat: add manual runtime themes`) pushed to `origin/main`.
+- **Next:** Run the full release gate before publishing the npm packages or Marketplace extension.
