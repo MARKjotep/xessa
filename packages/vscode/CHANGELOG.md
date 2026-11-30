@@ -1,5 +1,12 @@
 # Changelog — Xessa for VS Code
 
+## 0.1.5 — 2026-11-30
+
+- `@use` resolves non-package imports through TypeScript `paths` and `baseUrl` settings.
+- Pseudo-class highlighting accepts selectors such as `button:focus-visible`.
+- Vendor-prefixed pseudo-elements such as `body::-webkit-scrollbar` receive pseudo-element scopes.
+- Local VSIX patch release; Marketplace publication remains a separate step.
+
 ## 0.1.4 — 2026-11-29
 
 - Replacing a group member name preserves the existing group block.

@@ -272,6 +272,17 @@ async function resolveImport(
 
   const packageSpecifier = parsePackageSpecifier(specifier);
   if (packageSpecifier.kind === "invalid") {
+    if (!specifier.startsWith("/") && !specifier.includes("\\") && !/^[A-Za-z]:/.test(specifier)) {
+      const alias = await resolveTsconfigAlias(
+        specifier,
+        importer,
+        host,
+        workspaceRoot,
+        canonicalRoot,
+        resolutionDependencies,
+      );
+      if (alias !== undefined) return { item, specifier, target: alias, styles };
+    }
     report(
       error(
         "XESSA2001",
@@ -282,6 +293,7 @@ async function resolveImport(
     return { item, specifier, styles };
   }
 
+  const packageDiagnostics: Diagnostic[] = [];
   const packageTarget =
     packageSpecifier.kind === "package"
       ? await resolvePackageTarget(
@@ -291,15 +303,64 @@ async function resolveImport(
           workspaceRoot,
           canonicalRoot,
           item.span,
-          report,
+          (diagnostic) => packageDiagnostics.push(diagnostic),
           resolutionDependencies,
         )
       : undefined;
-  const lexical =
-    packageSpecifier.kind === "package"
-      ? packageTarget?.target
-      : normalizePosixPath(host.resolvePath(importer, specifier));
-  const manifest = packageTarget?.manifest;
+  // Installed package resolution retains precedence, including its exports
+  // boundary. A missing or unusable package can fall through to tsconfig paths.
+  if (packageTarget?.target !== undefined) {
+    const candidate = normalizePosixPath(host.canonicalize(packageTarget.target));
+    if (isWithinWorkspace(canonicalRoot, candidate) && (await host.fileExists(candidate))) {
+      return {
+        item,
+        specifier,
+        target: candidate,
+        styles,
+        ...(packageTarget.manifest === undefined ? {} : { manifest: packageTarget.manifest }),
+      };
+    }
+    packageDiagnostics.push(
+      error(
+        "XESSA2001",
+        `Cannot resolve package import "${specifier}": "${candidate}" does not exist.`,
+        item.span,
+      ),
+    );
+  }
+
+  let lexical: string | undefined;
+  let manifest: string | undefined;
+  if (packageSpecifier.kind === "package") {
+    const alias =
+      packageTarget?.packageFound === true
+        ? undefined
+        : await resolveTsconfigAlias(
+            specifier,
+            importer,
+            host,
+            workspaceRoot,
+            canonicalRoot,
+            resolutionDependencies,
+          );
+    lexical = alias;
+    manifest = packageTarget?.manifest;
+    if (lexical === undefined) {
+      if (packageDiagnostics.length > 0) {
+        for (const diagnostic of packageDiagnostics) report(diagnostic);
+      } else {
+        report(
+          error(
+            "XESSA2001",
+            `Cannot resolve import "${specifier}": no installed package or matching tsconfig paths target exists.`,
+            item.span,
+          ),
+        );
+      }
+    }
+  } else {
+    lexical = normalizePosixPath(host.resolvePath(importer, specifier));
+  }
   if (lexical === undefined) return { item, specifier, styles };
   if (!isWithinWorkspace(workspaceRoot, lexical)) {
     report(
@@ -345,6 +406,228 @@ async function resolveImport(
   };
 }
 
+interface TsconfigPaths {
+  readonly baseUrl: string;
+  readonly baseUrlFallback: boolean;
+  readonly paths: Readonly<Record<string, readonly string[]>>;
+}
+
+/** Resolve a bare specifier through the nearest tsconfig paths map. */
+async function resolveTsconfigAlias(
+  specifier: string,
+  importer: string,
+  host: ModuleHost,
+  workspaceRoot: string,
+  canonicalRoot: string,
+  resolutionDependencies: Set<string>,
+): Promise<string | undefined> {
+  const config = await findTsconfigPaths(
+    importer,
+    host,
+    workspaceRoot,
+    canonicalRoot,
+    resolutionDependencies,
+  );
+  if (config === undefined) return undefined;
+  const patterns = Object.keys(config.paths).sort((a, b) => {
+    if (!a.includes("*")) return b.includes("*") ? -1 : a.localeCompare(b);
+    if (!b.includes("*")) return 1;
+    return b.slice(0, b.indexOf("*")).length - a.slice(0, a.indexOf("*")).length;
+  });
+  for (const pattern of patterns) {
+    const star = pattern.indexOf("*");
+    let capture: string | undefined;
+    if (star < 0) {
+      if (pattern !== specifier) continue;
+    } else {
+      if (pattern.indexOf("*", star + 1) >= 0) continue;
+      const prefix = pattern.slice(0, star);
+      const suffix = pattern.slice(star + 1);
+      if (
+        !specifier.startsWith(prefix) ||
+        !specifier.endsWith(suffix) ||
+        specifier.length < prefix.length + suffix.length
+      )
+        continue;
+      capture = specifier.slice(prefix.length, specifier.length - suffix.length);
+    }
+    for (const target of config.paths[pattern] ?? []) {
+      const substituted = capture === undefined ? target : target.replace("*", capture);
+      const resolved = normalizePosixPath(
+        host.resolvePath(`${config.baseUrl}/__xessa__.cssx`, substituted),
+      );
+      const candidates = resolved.endsWith(".cssx") ? [resolved] : [`${resolved}.cssx`];
+      for (const candidate of candidates) {
+        if (!isWithinWorkspace(workspaceRoot, candidate)) continue;
+        const canonical = normalizePosixPath(host.canonicalize(candidate));
+        if (!isWithinWorkspace(canonicalRoot, canonical)) continue;
+        if (await host.fileExists(canonical)) return canonical;
+      }
+    }
+  }
+  if (!config.baseUrlFallback) return undefined;
+  const direct = normalizePosixPath(
+    host.resolvePath(`${config.baseUrl}/__xessa__.cssx`, specifier),
+  );
+  for (const candidate of direct.endsWith(".cssx") ? [direct] : [`${direct}.cssx`]) {
+    if (!isWithinWorkspace(workspaceRoot, candidate)) continue;
+    const canonical = normalizePosixPath(host.canonicalize(candidate));
+    if (!isWithinWorkspace(canonicalRoot, canonical)) continue;
+    if (await host.fileExists(canonical)) return canonical;
+  }
+  return undefined;
+}
+
+async function findTsconfigPaths(
+  importer: string,
+  host: ModuleHost,
+  workspaceRoot: string,
+  canonicalRoot: string,
+  resolutionDependencies: Set<string>,
+): Promise<TsconfigPaths | undefined> {
+  const root = normalizePosixPath(workspaceRoot);
+  let directory = normalizePosixPath(
+    importer.slice(0, Math.max(importer.lastIndexOf("/"), 0)) || "/",
+  );
+  while (isWithinWorkspace(root, directory)) {
+    const file = normalizePosixPath(
+      host.resolvePath(`${directory}/__xessa__.cssx`, "tsconfig.json"),
+    );
+    const canonical = normalizePosixPath(host.canonicalize(file));
+    if (!isWithinWorkspace(canonicalRoot, canonical)) return undefined;
+    if (await host.fileExists(canonical)) {
+      return readTsconfigPaths(canonical, host, canonicalRoot, resolutionDependencies, new Set());
+    }
+    if (directory === root) break;
+    const parent = directory.slice(0, directory.lastIndexOf("/")) || "/";
+    if (parent === directory || !isWithinWorkspace(root, parent)) break;
+    directory = parent;
+  }
+  return undefined;
+}
+
+async function readTsconfigPaths(
+  file: string,
+  host: ModuleHost,
+  canonicalRoot: string,
+  dependencies: Set<string>,
+  active: Set<string>,
+): Promise<TsconfigPaths | undefined> {
+  const canonical = normalizePosixPath(host.canonicalize(file));
+  if (!isWithinWorkspace(canonicalRoot, canonical) || active.has(canonical)) return undefined;
+  active.add(canonical);
+  dependencies.add(canonical);
+  let source: string;
+  try {
+    source = await host.readFile(canonical);
+  } catch {
+    active.delete(canonical);
+    return undefined;
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(stripJsonComments(source));
+  } catch {
+    active.delete(canonical);
+    return undefined;
+  }
+  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+    active.delete(canonical);
+    return undefined;
+  }
+  const object = parsed as Record<string, unknown>;
+  const compilerOptions = object.compilerOptions;
+  const options =
+    compilerOptions !== null &&
+    typeof compilerOptions === "object" &&
+    !Array.isArray(compilerOptions)
+      ? (compilerOptions as Record<string, unknown>)
+      : {};
+  let inherited: TsconfigPaths | undefined;
+  if (typeof object.extends === "string" && object.extends.startsWith(".")) {
+    const parentBase = normalizePosixPath(host.resolvePath(canonical, object.extends));
+    let parent = parentBase;
+    if (!parent.endsWith(".json")) {
+      const fileCandidate = `${parentBase}.json`;
+      const directoryCandidate = `${parentBase}/tsconfig.json`;
+      parent = (await host.fileExists(fileCandidate)) ? fileCandidate : directoryCandidate;
+    }
+    inherited = await readTsconfigPaths(parent, host, canonicalRoot, dependencies, active);
+  }
+  const ownPaths: Record<string, readonly string[]> = {};
+  if (
+    options.paths !== null &&
+    typeof options.paths === "object" &&
+    !Array.isArray(options.paths)
+  ) {
+    for (const [key, value] of Object.entries(options.paths as Record<string, unknown>)) {
+      if (Array.isArray(value))
+        ownPaths[key] = value.filter((entry): entry is string => typeof entry === "string");
+    }
+  }
+  const paths = { ...(inherited?.paths ?? {}), ...ownPaths };
+  let baseUrl = inherited?.baseUrl ?? dirnamePathPosix(canonical);
+  let baseUrlFallback = inherited?.baseUrlFallback ?? false;
+  if (typeof options.baseUrl === "string") {
+    baseUrl = normalizePosixPath(host.resolvePath(canonical, options.baseUrl));
+    baseUrlFallback = true;
+  } else if (Object.keys(ownPaths).length > 0 && inherited === undefined)
+    baseUrl = dirnamePathPosix(canonical);
+  active.delete(canonical);
+  return { baseUrl, baseUrlFallback, paths };
+}
+
+/** Remove JSONC comments and trailing commas without touching string content. */
+function stripJsonComments(source: string): string {
+  let output = "";
+  let quote = false;
+  let escaped = false;
+  for (let i = 0; i < source.length; i += 1) {
+    const char = source[i] ?? "";
+    const next = source[i + 1] ?? "";
+    if (quote) {
+      output += char;
+      if (escaped) escaped = false;
+      else if (char === "\\") escaped = true;
+      else if (char === '"') quote = false;
+    } else if (char === '"') {
+      quote = true;
+      output += char;
+    } else if (char === "/" && next === "/") {
+      while (i < source.length && source[i] !== "\n") i += 1;
+      output += "\n";
+    } else if (char === "/" && next === "*") {
+      i += 2;
+      while (i < source.length && !(source[i] === "*" && source[i + 1] === "/")) i += 1;
+      i += 1;
+    } else output += char;
+  }
+  let clean = "";
+  quote = false;
+  escaped = false;
+  for (let i = 0; i < output.length; i += 1) {
+    const char = output[i] ?? "";
+    if (quote) {
+      clean += char;
+      if (escaped) escaped = false;
+      else if (char === "\\") escaped = true;
+      else if (char === '"') quote = false;
+    } else if (char === '"') {
+      quote = true;
+      clean += char;
+    } else if (char === ",") {
+      let next = i + 1;
+      while (/\s/.test(output[next] ?? "")) next += 1;
+      if (output[next] !== "}" && output[next] !== "]") clean += char;
+    } else clean += char;
+  }
+  return clean;
+}
+
+function dirnamePathPosix(path: string): string {
+  return path.slice(0, Math.max(path.lastIndexOf("/"), 0)) || "/";
+}
+
 type PackageSpecifier = Extract<ReturnType<typeof parsePackageSpecifier>, { kind: "package" }>;
 
 /** Resolve an installed package's public CSSX entry without evaluating package code. */
@@ -357,12 +640,19 @@ async function resolvePackageTarget(
   span: Span,
   report: (diagnostic: Diagnostic) => void,
   resolutionDependencies: Set<string>,
-): Promise<{ readonly target?: string; readonly manifest?: string }> {
-  const fail = (message: string): { readonly manifest?: string } => {
+): Promise<{
+  readonly target?: string;
+  readonly manifest?: string;
+  readonly packageFound?: boolean;
+}> {
+  let packageFound = false;
+  const fail = (
+    message: string,
+  ): { readonly manifest?: string; readonly packageFound: boolean } => {
     report(
       error("XESSA2001", `Cannot resolve package import "${request.specifier}": ${message}.`, span),
     );
-    return {};
+    return { packageFound };
   };
   const importerDir = importer.slice(0, Math.max(importer.lastIndexOf("/"), 0)) || "/";
   const root = normalizePosixPath(workspaceRoot);
@@ -405,6 +695,8 @@ async function resolvePackageTarget(
   }
   if (packageRoot === undefined || manifestPath === undefined)
     return fail("no installed package was found in node_modules within the workspace");
+
+  packageFound = true;
 
   resolutionDependencies.add(manifestPath);
 
@@ -459,7 +751,7 @@ async function resolvePackageTarget(
   const lexical = normalizePosixPath(host.resolvePath(`${packageRoot}/__xessa__.cssx`, target));
   if (!isWithinWorkspace(root, lexical) || !isWithinWorkspace(packageRoot, lexical))
     return fail("the selected target escapes its package or workspace root");
-  return { target: lexical, manifest: manifestPath };
+  return { target: lexical, manifest: manifestPath, packageFound: true };
 }
 
 function selectExportTarget(value: unknown): unknown {

@@ -1,5 +1,5 @@
 {
   "include": ["src/**/*.cssx"],
-  "output": { "cssDir": "generated/styles", "mapDir": "generated/maps" },
+  "output": { "cssDir": "generated/styles", "mapDir": "generated/maps", "minify": false },
   "classes": { "strategy": "prefix", "prefix": "demo" }
 }

@@ -1,8 +1,11 @@
 @use "@acme/kit" as kit;
 @use "@acme/kit/button" styles;
+@use "@/local-tokens.cssx" as local;
 
 .page {
   color: $kit.brand;
+  background-color: $local.surface;
+  border-color: $local.accent;
   animation-name: $keyframes.pulse;
 
   @group.action {

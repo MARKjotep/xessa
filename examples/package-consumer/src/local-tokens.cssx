@@ -1,0 +1,8 @@
+@setup {
+  module: true;
+}
+
+@variables {
+  accent: #be123c;
+  surface: #fff1f2;
+}

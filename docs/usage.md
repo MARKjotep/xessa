@@ -567,7 +567,7 @@ Imported names keep the built-in `$keyframes.<name>` spelling even when the `@us
 The portfolio example's import graph is documented in
 [`examples/portfolio/README.md`](../examples/portfolio/README.md).
 
-### 2.9 CSSX package imports
+### 2.9 CSSX package imports and TypeScript path aliases
 
 Install the package with your package manager, then use its exported CSSX entry by package name.
 Xessa only resolves files already present in `node_modules`; it never contacts a registry.
@@ -595,6 +595,16 @@ arrays, arbitrary Node conditions, unexported paths and selected targets that do
 an explicit `.cssx` subpath; package-root imports require an explicit export. Resolution searches
 the nearest `node_modules` ancestor up to the workspace root and rejects canonical symlink targets
 that leave the workspace. Yarn Plug'n'Play is not supported.
+
+When no installed package target resolves, a bare `@use` specifier can also match the nearest
+`tsconfig.json` `compilerOptions.paths` map, or resolve under an explicitly configured `baseUrl`.
+Exact keys and one `*` wildcard are supported; target arrays are tried in order. Targets resolve
+relative to `baseUrl`, or to the config directory when `baseUrl` is omitted, and resolve to `.cssx`
+files (the extension may be omitted). Relative
+`@use` paths keep their existing importer-relative behavior. Relative `extends` chains are read
+and inherited; package-based `extends` and other TypeScript module-resolution rules are not used.
+The alias target must remain inside the workspace after canonicalization. A package target that
+resolves successfully keeps precedence over a same-named alias.
 
 Compiler results keep CSSX module files in `dependencies`; package manifests that control export
 selection appear separately in `watchDependencies`. The CLI watcher monitors those manifests and

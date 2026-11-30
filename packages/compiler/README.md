@@ -80,7 +80,8 @@ the specification linked above.
 ## Install
 
 **0.1.5** is the latest published npm release (owner-confirmed). The working tree prepares compiler
-`0.1.7`, a patch for nested group composition, safe exact duplicate pruning and CSSX line comments.
+`0.1.8`, a patch for tsconfig path resolution, nested group composition, safe exact duplicate
+pruning and CSSX line comments.
 Install the current release:
 
 ```sh

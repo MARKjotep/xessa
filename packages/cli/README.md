@@ -16,7 +16,8 @@ The CLI depends on `@xessa/compiler`, so the complete spec and docs are installe
 offline to npm and CLI users.
 
 **0.1.5** is the latest published npm release (owner-confirmed). The working tree prepares CLI
-`0.1.7`, pinned to `@xessa/compiler@0.1.7`, for nested groups and CSSX line-comment support.
+`0.1.8`, pinned to `@xessa/compiler@0.1.8`, for tsconfig path resolution, nested groups and CSSX
+line-comment support.
 
 ## This README vs the language spec
 
@@ -265,8 +266,12 @@ Notes:
 `@use` also accepts installed npm package names, including scoped names and exact subpaths. The
 CLI resolves only local files under `node_modules` ancestors inside the project workspace. Package
 authors expose `.cssx` sources through `package.json` `exports`, preferably with an `xessa`
-condition; see the [package import guide](../../docs/usage.md#29-cssx-package-imports). The CLI
-does not install packages or access a registry.
+condition; see the [package import guide](../../docs/usage.md#29-cssx-package-imports-and-typescript-path-aliases). The CLI
+does not install packages or access a registry. If no installed package target resolves, bare
+`@use` specifiers can fall back to the nearest `tsconfig.json` `compilerOptions.paths` map. Exact
+and one-wildcard aliases, ordered target arrays, `baseUrl`, and relative `extends` are supported;
+package targets win when they resolve. Relative imports are unchanged, and alias targets must stay
+inside the workspace.
 
 - The CLI walks upward from the starting directory for the nearest **`xessa.config.json`**. The
   directory containing that file is the workspace root.

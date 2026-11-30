@@ -513,6 +513,13 @@ in tokens only, not stylesheet rules; the `styles` clause lifts that restriction
 (§6.3, ADR-0014). Token-only modules do not emit artifacts unless explicitly configured. Modules
 are cached by canonical path; cycles are detected and reverse dependencies tracked.
 
+If no installed package target resolves, a bare specifier may resolve through the nearest
+`tsconfig.json` `compilerOptions.paths` map. Exact keys, one `*` wildcard, ordered target arrays,
+`baseUrl` fallback and relative `extends` are supported. Alias targets must be `.cssx` files inside
+the workspace after canonicalization. A successfully resolved installed package keeps precedence
+over a same-named alias. Relative imports remain importer-relative and are not affected by path
+aliases.
+
 ### 6.2 Runtime variables
 
 ```scss

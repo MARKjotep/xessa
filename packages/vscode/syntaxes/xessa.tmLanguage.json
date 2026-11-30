@@ -415,7 +415,7 @@
     },
     "selector-pseudo-element-function": {
       "name": "meta.group.xessa",
-      "begin": "(::[A-Za-z][\\w-]*)(\\()",
+      "begin": "(::-?[A-Za-z][\\w-]*)(\\()",
       "beginCaptures": {
         "1": {
           "name": "entity.other.attribute-name.pseudo-element.css"
@@ -440,7 +440,7 @@
       ]
     },
     "selector-pseudo-element": {
-      "match": "::[A-Za-z][\\w-]*",
+      "match": "::-?[A-Za-z][\\w-]*",
       "name": "entity.other.attribute-name.pseudo-element.css"
     },
     "selector-pseudo-class": {
@@ -526,7 +526,7 @@
       "name": "punctuation.separator.selector.css"
     },
     "selector": {
-      "begin": "(?=\\s*(?!-?-?[A-Za-z_][\\w-]*\\s*:)(?:[.#&*:]|\\[|[A-Za-z_][\\w-]*(?=\\s*(?:[,>+~.#&*:\\[|{A-Za-z_]|$))))",
+      "begin": "(?=\\s*(?!-?-?[A-Za-z_][\\w-]*\\s*:\\s*[^;{}]+(?:;|(?=\\})))(?:[.#&*:]|\\[|[A-Za-z_][\\w-]*(?=\\s*(?:[,>+~.#&*:\\[|{A-Za-z_]|$))))",
       "end": "(?=\\{)",
       "contentName": "meta.selector.xessa",
       "patterns": [
