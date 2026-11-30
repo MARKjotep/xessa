@@ -26,6 +26,7 @@
 
 import * as vscode from "vscode";
 import { listDirectorySync, sourceTextOf, toCompletionKind } from "../adapter.js";
+import { useImportPathSuggestions } from "../import-path-completion.js";
 import { completionsAt } from "../intelligence.js";
 import type { AnalysisService } from "../service.js";
 
@@ -34,7 +35,10 @@ const MEDIA_CHAIN_PREFIX = /@[A-Za-z0-9_-]+(?:\+[A-Za-z0-9_-]*)+$/;
 
 /** Provides context-aware completion for `.cssx` documents. */
 export class XessaCompletionProvider implements vscode.CompletionItemProvider {
-  constructor(private readonly service: AnalysisService) {}
+  constructor(
+    private readonly service: AnalysisService,
+    private readonly workspaceRootFor: (document: vscode.TextDocument) => string,
+  ) {}
 
   async provideCompletionItems(
     document: vscode.TextDocument,
@@ -63,10 +67,11 @@ export class XessaCompletionProvider implements vscode.CompletionItemProvider {
       analysis: state.analysis,
       ...(state.compiled === undefined ? {} : { classMap: state.compiled.classes }),
       listDirectory: listDirectorySync,
+      importPathSuggestions: (file, typed) =>
+        useImportPathSuggestions(file, typed, this.workspaceRootFor(document)),
       completePropertyWithSemicolon,
     });
     const start = document.positionAt(result.replaceStart);
-    const end = document.positionAt(result.replaceEnd);
     return result.items.map((suggestion) => {
       const item = new vscode.CompletionItem(suggestion.label, toCompletionKind(suggestion.kind));
       // A snippet insert form wins over the plain text: `color: $0;` inserts
@@ -94,8 +99,11 @@ export class XessaCompletionProvider implements vscode.CompletionItemProvider {
       // while digit-leading keyword values keep the shared range.
       item.range =
         suggestion.replaceStart === undefined
-          ? new vscode.Range(start, end)
-          : new vscode.Range(document.positionAt(suggestion.replaceStart), end);
+          ? new vscode.Range(start, document.positionAt(suggestion.replaceEnd ?? result.replaceEnd))
+          : new vscode.Range(
+              document.positionAt(suggestion.replaceStart),
+              document.positionAt(suggestion.replaceEnd ?? result.replaceEnd),
+            );
       return item;
     });
   }

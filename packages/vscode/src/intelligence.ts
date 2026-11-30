@@ -34,7 +34,7 @@ import {
   KEYFRAMES_NAMESPACE,
   keyframeDefinitionAt as keyframeHeaderAt,
 } from "./keyframes.js";
-import { dirnamePath, isAbsolutePath, normalizePath, relativeTo } from "./paths.js";
+import { basenamePath, dirnamePath, isAbsolutePath, normalizePath, relativeTo } from "./paths.js";
 import { propertyDoc } from "./property-docs.js";
 
 /** Completion item kinds understood by the adapter. */
@@ -75,6 +75,8 @@ export interface CompletionSuggestion {
    * front of a unit) while sibling items still need the full typed word.
    */
   readonly replaceStart?: number;
+  /** Optional replacement end for this item, overriding the shared result range. */
+  readonly replaceEnd?: number;
   /** Optional editor sort key; lower sorts first (Xessa directives before natives). */
   readonly sortText?: string;
   /**
@@ -185,6 +187,8 @@ export interface IntelligenceOptions {
   readonly classMap?: Readonly<Record<string, string>>;
   /** Directory lister for import-path completion (`@use "`). */
   readonly listDirectory?: (absoluteDirectory: string) => readonly string[];
+  /** Additional package and tsconfig path suggestions for `@use` imports. */
+  readonly importPathSuggestions?: (file: string, typed: string) => readonly CompletionSuggestion[];
   /**
    * Accepting a property completion inserts `property: ;` and parks the cursor
    * before the semicolon (mirrors `css.completion.completePropertyWithSemicolon`).
@@ -3143,6 +3147,7 @@ function importPathItems(
   }
   for (const entry of [...entries].sort()) {
     if (entry.startsWith(".")) continue;
+    if (normalizePath(target) === base && entry === basenamePath(analysis.file)) continue;
     if (partial !== "" && !entry.toLowerCase().startsWith(partial.toLowerCase())) continue;
     const isModule = entry.endsWith(".cssx");
     const suffix = isModule ? "" : "/";
@@ -3461,11 +3466,31 @@ export function completionsAt(
         }));
       return result(items, replaceStart);
     }
-    case "import-path":
+    case "import-path": {
+      const stringStart = enclosingString(text, offset);
+      const quote = stringStart === undefined ? '"' : (text[stringStart] ?? '"');
+      let replaceEnd = offset;
+      if (text[offset] === quote) {
+        replaceEnd = offset + 1;
+        while (text[replaceEnd] === " " || text[replaceEnd] === "\t") replaceEnd += 1;
+        if (text[replaceEnd] === ";") replaceEnd += 1;
+      }
+      const items = importPathItems(analysis, context.typed, options.listDirectory);
+      const unique = new Map(items.map((item) => [item.label, item]));
+      for (const item of options.importPathSuggestions?.(analysis.file, context.typed) ?? []) {
+        if (!unique.has(item.label)) unique.set(item.label, item);
+      }
       return result(
-        importPathItems(analysis, context.typed, options.listDirectory),
+        [...unique.values()]
+          .sort((left, right) => left.label.localeCompare(right.label))
+          .map((item) => ({
+            ...item,
+            snippet: `${escapeSnippetText(item.insertText)}${quote}$0;`,
+            replaceEnd,
+          })),
         offset - context.typed.length,
       );
+    }
     case "setup-key": {
       const replaceStart = offset - context.word.length;
       return result(
@@ -3726,6 +3751,10 @@ export function completionsAt(
     default:
       return result([], offset);
   }
+}
+
+function escapeSnippetText(text: string): string {
+  return text.replace(/[\\$}]/g, "\\$&");
 }
 
 function offsetAt(

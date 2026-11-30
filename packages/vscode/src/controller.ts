@@ -125,7 +125,7 @@ export class XessaController {
       vscode.workspace.registerTextDocumentContentProvider(PREVIEW_SCHEME, this.preview),
       vscode.languages.registerCompletionItemProvider(
         { language: "xessa" },
-        new XessaCompletionProvider(this.service),
+        new XessaCompletionProvider(this.service, (document) => this.index.rootFor(document.uri)),
         "@",
         "$",
         ".",

@@ -74,6 +74,7 @@ function suggestion(
   readonly snippet?: string;
   readonly sortText?: string;
   readonly replaceStart?: number;
+  readonly replaceEnd?: number;
   readonly retriggerSuggest?: boolean;
 } {
   const found = result.items.find((item) => item.label === label);
@@ -87,12 +88,17 @@ function suggestion(
 function accept(
   text: string,
   result: { readonly replaceStart: number; readonly replaceEnd: number },
-  item: { readonly insertText: string; readonly replaceStart?: number },
+  item: {
+    readonly insertText: string;
+    readonly snippet?: string;
+    readonly replaceStart?: number;
+    readonly replaceEnd?: number;
+  },
 ): string {
   // Items may narrow the shared range themselves (a unit suffix, the typed `&`
   // of a selector starter); the editor applies the item's own start.
   const start = item.replaceStart ?? result.replaceStart;
-  return text.slice(0, start) + item.insertText + text.slice(result.replaceEnd);
+  return text.slice(0, start) + item.insertText + text.slice(item.replaceEnd ?? result.replaceEnd);
 }
 
 describe("completion contexts", () => {
@@ -277,14 +283,67 @@ describe("completion contexts", () => {
 
   test("import paths complete inside @use strings through the injected lister", async () => {
     const text = '@use "./';
-    const state = await analyze(text);
+    const state = await analyze(text, {}, "src/example.cssx");
     const offset = text.length;
     expect(contextAt(text, offset, state.analysis)).toEqual({ kind: "import-path", typed: "./" });
     const items = completionsAt(text, offset, {
       analysis: state.analysis,
-      listDirectory: () => ["theme.cssx", "layout.cssx", "sub"],
-    }).items;
-    expect(labels(items)).toEqual(["./layout.cssx", "./sub/", "./theme.cssx"]);
+      listDirectory: () => ["example.cssx", "theme.cssx", "layout.cssx", "sub"],
+    });
+    const listed = items.items;
+    expect(labels(listed)).toEqual(["./layout.cssx", "./sub/", "./theme.cssx"]);
+    const selected = suggestion(items, "./theme.cssx");
+    expect(selected.snippet).toBe('./theme.cssx"$0;');
+    expect(
+      text.slice(0, items.replaceStart) +
+        selected.snippet?.replace("$0", "") +
+        text.slice(selected.replaceEnd ?? items.replaceEnd),
+    ).toBe('@use "./theme.cssx";');
+  });
+
+  test("import path selection replaces the auto-closed quote and existing semicolon", async () => {
+    const text = '@use "./th";';
+    const state = await analyze(text, {}, "src/example.cssx");
+    const offset = text.indexOf('";');
+    const items = completionsAt(text, offset, {
+      analysis: state.analysis,
+      listDirectory: () => ["theme.cssx"],
+    });
+    const selected = suggestion(items, "./theme.cssx");
+    expect(selected.snippet).toBe('./theme.cssx"$0;');
+    expect(selected.replaceEnd).toBe(offset + 2);
+    expect(
+      text.slice(0, items.replaceStart) +
+        selected.snippet?.replace("$0", "") +
+        text.slice(selected.replaceEnd ?? items.replaceEnd),
+    ).toBe('@use "./theme.cssx";');
+  });
+
+  test("package and alias import suggestions merge with relative candidates", async () => {
+    const text = '@use "';
+    const state = await analyze(text);
+    const result = completionsAt(text, text.length, {
+      analysis: state.analysis,
+      listDirectory: () => ["theme.cssx"],
+      importPathSuggestions: (_file, typed) => {
+        expect(typed).toBe("");
+        return [
+          {
+            label: "@/theme.cssx",
+            kind: "import-path",
+            detail: "tsconfig path alias",
+            insertText: "@/theme.cssx",
+          },
+          {
+            label: "@acme/kit",
+            kind: "import-path",
+            detail: "installed CSSX package",
+            insertText: "@acme/kit",
+          },
+        ];
+      },
+    });
+    expect(labels(result.items)).toEqual(["./theme.cssx", "@/theme.cssx", "@acme/kit"]);
   });
 
   test("native at-rules complete at top level after @ (includes @keyframes)", async () => {
