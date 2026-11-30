@@ -16,8 +16,8 @@ The CLI depends on `@xessa/compiler`, so the complete spec and docs are installe
 offline to npm and CLI users.
 
 **0.1.5** is the latest published npm release (owner-confirmed). The working tree prepares CLI
-`0.1.8`, pinned to `@xessa/compiler@0.1.8`, for tsconfig path resolution, nested groups and CSSX
-line-comment support.
+`0.1.9`, pinned to `@xessa/compiler@0.1.9`, for manual themes, selector-local runtime properties,
+tsconfig path resolution, nested groups and CSSX line-comment support.
 
 ## This README vs the language spec
 

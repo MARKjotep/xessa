@@ -212,3 +212,115 @@ the full suite reported five failures documented in `.ai/reports/T001.md`.
 ## Ready implementation task
 
 See [T001](tasks/T001.md) for the active implementation task.
+
+## Proposed milestone — Manual themes and selector-local runtime properties
+
+**Status:** Implemented and root-validated. [T008](tasks/T008.md) defines the compiler
+contract. [T009](tasks/T009.md) applies it to the portfolio example after T008.
+
+### Current behavior
+
+[`parser/statements.ts`](../packages/compiler/src/parser/statements.ts) parses top-level
+`@runtime` definitions. [`parser/rule.ts`](../packages/compiler/src/parser/rule.ts) dispatches
+at-keywords in a rule body to the at-rule parser. An in-memory compile at `7f66455` confirmed that
+`@runtime.canvas: gold;` and `@runtime.canvas-ex {}` pass through as native at-rules,
+`@runtime { … }` inside a rule is interpreted as a media alias, and `$canvas: gold;` currently
+leaks the authored property text into CSS.
+
+[`resolver/scopes.ts`](../packages/compiler/src/resolver/scopes.ts) collects runtime definitions.
+[`variables/substitute.ts`](../packages/compiler/src/variables/substitute.ts) resolves namespaced
+reads in their authoring module. [`variables/runtime.ts`](../packages/compiler/src/variables/runtime.ts)
+emits the base and media-specific `:root` rules after resolving same-name providers in merge order.
+The portfolio already offers Auto, Light and Dark, but its script reads the CSSOM and copies
+custom-property values onto the root element.
+
+### Public contract
+
+- Top-level `@runtime` defines values and their automatic media variants. On the right of a
+  declaration, `$theme.canvas` still reads the active custom property through `var(--pf-canvas)`
+  for a build with prefix `pf`. `var($theme.canvas, fallback)` continues to resolve the bare name.
+- In an ordinary style rule, a whole property name of the form `$canvas` or `$theme.canvas`
+  resolves a runtime token using the authoring module and the consuming build's effective prefix.
+  It emits the native custom property inside the same selector and condition. The right side
+  follows the usual CSSX value rules. Require a semicolon for this form, including on a final
+  declaration. No interpolation within property names.
+- A reference used only as a property name borrows the name. It contributes no runtime
+  definition or root-emission dependency. With two namespaces that resolve to the same CSS
+  property, a target-only reference must never change the root winner under ADR-0016. Existing
+  root registration from definitions and value reads continues to apply. A namespaced token
+  referenced only on the left can therefore have a local value without a generated root value.
+- Resolve the left-hand token by member, because one `@use` namespace can contain both
+  `@variables` and `@runtime` tokens. Only a token resolved as runtime can supply the property
+  name. A compile-time member produces `XESSA2001` at the left-hand reference, for example
+  `"$theme.spacing" is defined in @variables. Only @runtime tokens can be used as property names.`
+  Unknown references keep their existing resolution diagnostics. Drop the affected declaration
+  and keep compiling the rest of the rule. Compile-time tokens still expand normally on the right.
+  Keep this form out of token definition blocks, group blocks, keyframes and descriptor blocks.
+  Reserve no `@runtime.*` rule-body syntax.
+
+```cssx
+/* theme.cssx */
+@variables {
+  light-canvas: #f8f6f1;
+  dark-canvas: #25201e;
+}
+
+@runtime {
+  canvas: $light-canvas @dark $dark-canvas;
+}
+```
+
+```cssx
+/* Entry or a style-bearing module, using the existing import namespace. */
+@use "./theme.cssx" as theme;
+
+html[data-theme="light"] {
+  color-scheme: light;
+  $theme.canvas: $theme.light-canvas;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  $theme.canvas: $theme.dark-canvas;
+}
+
+.card {
+  background: $theme.canvas;
+}
+
+.hello {
+  $theme.canvas: gold;
+}
+```
+
+For a build with prefix `pf`, the last rule emits `.pf-hello { --pf-canvas: gold;
+background: var(--pf-canvas); }`. The direct reference uses the local value for that element
+and inherits into its descendants. A sibling keeps the root value. An alias that already
+resolved `var(--pf-canvas)` on an ancestor inherits its computed value, so components that
+need this local shadow should use a direct reference or declare their alias in the same scope.
+
+The explicit light/dark selectors match the root element and outrank generated `:root`
+declarations in the same origin, layer and importance, including when an automatic media
+query matches. With the attribute missing or set to `auto`, the generated base and system
+media rules decide. `color-scheme` also sets the browser's native control appearance in a
+forced mode. It does not change `prefers-color-scheme`. Existing component media modifiers
+and mixed conditions such as `@md+dark` continue to use the actual media environment. For a
+property explicitly bound by a manual root selector, that selector's value wins over a
+normal root media variant for that same property. Keep each palette literal once in
+`@variables`; the runtime base and `@dark` values and manual selector values reuse those
+compile-time tokens. Auto follows the system media query. Explicit attributes select their
+palette independent of the system scheme. Use native `--pf-canvas:` on the left when the
+prefix is fixed and compiler changes are unnecessary.
+
+### Implementation and acceptance
+
+Reuse the declaration parser, authored spans, resolver and runtime name helper. Resolve the
+property during substitution, retaining its selector, condition, importance and source location.
+Keep the runtime emitter's provider ordering and rule generation. The compiler task documents the
+syntax and verifies existing output, collision behavior, nesting and errors. The example task
+replaces CSSOM copying with CSS selectors and verifies the browser matrix for both system
+schemes, switching back to Auto, inheritance, siblings and unaffected media conditions.
+
+Baseline at `7f66455`: 134 targeted compiler tests passed. The targeted Playwright command
+exited before running tests because its local server could not bind on port 4319. The cause was
+not established. See the tasks for the exact commands to run at implementation.

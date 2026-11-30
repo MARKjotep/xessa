@@ -277,8 +277,20 @@ function parseGroupBody(
     } else {
       const declaration = parseDeclaration(ctx);
       if (declaration !== undefined) {
-        declarations.push(declaration);
-        body.push(declaration);
+        if (declaration.propertyReference !== undefined) {
+          bag.add(
+            "XESSA1001",
+            "Runtime-token property names are only allowed in ordinary style rules.",
+            {
+              start: declaration.propertyReference.start,
+              end: declaration.propertyReference.end,
+              file: cursor.file,
+            },
+          );
+        } else {
+          declarations.push(declaration);
+          body.push(declaration);
+        }
       }
     }
 

@@ -175,8 +175,28 @@ export function parseDeclaration(ctx: ParseContext): Declaration | undefined {
 
   const propertyBounds = trimWhitespace(tokens, startIndex, colonIndex);
   const property = cursor.text(propertyBounds.start, propertyBounds.end);
+  const propertyParts = tokens
+    .slice(propertyBounds.start, propertyBounds.end)
+    .filter((token) => !isTrivia(token));
+  const propertyReference =
+    propertyParts.length === 1 && propertyParts[0]?.kind === "dollar-ref"
+      ? propertyParts[0]
+      : undefined;
+  const unsupportedPropertyReference =
+    propertyReference === undefined && propertyParts.some((token) => token.kind === "dollar-ref");
   if (property.length === 0) {
     bag.add("XESSA1001", messages.emptyProperty, cursor.span(propertyToken));
+    recoverStatement(cursor);
+    return undefined;
+  }
+
+  if (unsupportedPropertyReference) {
+    bag.add("XESSA1001", "A runtime property name must be one complete $token reference.", {
+      start:
+        propertyParts.find((token) => token.kind === "dollar-ref")?.start ?? propertyToken.start,
+      end: propertyParts.find((token) => token.kind === "dollar-ref")?.end ?? propertyToken.end,
+      file,
+    });
     recoverStatement(cursor);
     return undefined;
   }
@@ -208,11 +228,14 @@ export function parseDeclaration(ctx: ParseContext): Declaration | undefined {
 
   const parts = segmentValue(tokens, valueBounds.start, valueBounds.end, file);
   const xessaValue =
-    parts.variants.length > 0 || containsDollarRef(tokens, valueStart, scan.boundaryIndex);
+    propertyReference !== undefined ||
+    parts.variants.length > 0 ||
+    containsDollarRef(tokens, valueStart, scan.boundaryIndex);
 
   const declaration: Declaration = Object.freeze({
     kind: "declaration",
     property,
+    ...(propertyReference === undefined ? {} : { propertyReference }),
     value: parts.base.value,
     ...(parts.base.tokens === undefined ? {} : { tokens: parts.base.tokens }),
     variants: parts.variants,

@@ -338,81 +338,14 @@
   </footer>
 
   <script>
-    /*
-     * Manual theme preview. Xessa emits runtime tokens as a :root block plus a
-     * prefers-color-scheme: dark block (attribute-based theme conditions are
-     * deferred, see docs/compatibility.md). This control keeps that mechanism
-     * intact: Auto does nothing and lets the media query decide; Light/Dark copy
-     * the compiler-emitted custom-property values onto the root element. No
-     * token value is duplicated in this file.
-     */
     (() => {
       const root = document.documentElement;
       const buttons = [...document.querySelectorAll("[data-theme-set]")];
       const storageKey = "pf-theme";
-      const applied = new Set();
-
-      function collectTokenBlocks() {
-        const base = new Map();
-        const dark = new Map();
-        const sheet = [...document.styleSheets].find((candidate) =>
-          (candidate.href || "").includes("portfolio.css"),
-        );
-        if (!sheet) return { base, dark };
-
-        let rules;
-        try {
-          rules = sheet.cssRules;
-        } catch {
-          return { base, dark };
-        }
-
-        const readRoot = (rule, target) => {
-          if (!rule.selectorText || rule.selectorText.trim() !== ":root") return;
-          for (const name of rule.style) {
-            if (name.startsWith("--")) {
-              target.set(name, rule.style.getPropertyValue(name).trim());
-            }
-          }
-        };
-
-        for (const rule of rules) {
-          if (rule.type === CSSRule.STYLE_RULE) readRoot(rule, base);
-          if (
-            rule.type === CSSRule.MEDIA_RULE &&
-            /prefers-color-scheme:\s*dark/.test(rule.conditionText)
-          ) {
-            for (const inner of rule.cssRules) readRoot(inner, dark);
-          }
-        }
-        return { base, dark };
-      }
-
-      function clearInlineTokens() {
-        for (const name of applied) root.style.removeProperty(name);
-        applied.clear();
-      }
 
       function apply(mode, persist) {
-        root.dataset.theme = mode;
-        clearInlineTokens();
-
-        if (mode === "auto") {
-          root.style.removeProperty("color-scheme");
-        } else {
-          const { base, dark } = collectTokenBlocks();
-          for (const [name, value] of base) {
-            root.style.setProperty(name, value);
-            applied.add(name);
-          }
-          if (mode === "dark") {
-            for (const [name, value] of dark) {
-              root.style.setProperty(name, value);
-              applied.add(name);
-            }
-          }
-          root.style.colorScheme = mode;
-        }
+        if (mode === "auto") root.removeAttribute("data-theme");
+        else root.dataset.theme = mode;
 
         for (const button of buttons) {
           button.setAttribute(

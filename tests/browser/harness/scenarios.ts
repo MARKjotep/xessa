@@ -167,6 +167,25 @@ export const SCENARIOS: readonly BrowserScenario[] = [
     compareCustomProperties: ["--ui-primary"],
   },
   {
+    name: "runtime-local-property",
+    description: "Runtime property names can be overridden on one selector only.",
+    source: `@setup { prefix: "ui"; }
+@runtime { canvas: #112233; }
+.local {
+  $canvas: rebeccapurple;
+  color: $canvas;
+}
+.sibling {
+  color: $canvas;
+}
+`,
+    html: `<div class="{{local}}" data-testid="local">local</div>
+<div class="{{sibling}}" data-testid="sibling">sibling</div>`,
+    testIds: ["local", "sibling"],
+    compareProperties: BASE_COMPARE_PROPERTIES,
+    compareCustomProperties: ["--ui-canvas"],
+  },
+  {
     name: "states",
     description: "Hover, focus, disabled and attribute-driven state rules.",
     source: `.card {

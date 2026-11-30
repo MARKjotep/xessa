@@ -542,6 +542,17 @@ Imported runtime tokens are emitted in each consuming entrypoint; a token refere
 `styles`-imported module's rules is emitted too. Compile-time and runtime symbols cannot share a
 local name (§6.1). Native `var()` remains valid.
 
+In an ordinary style rule, a complete `$name` or `$namespace.name` property reference resolves to
+the corresponding `@runtime` custom-property name using the declaration's authoring module and the
+effective prefix. It accepts nested rules, conditional rules and inline variants, and requires the
+CSSX semicolon. It borrows the name only: it does not register that runtime token for root emission.
+Normal value references keep their existing registration and expansion behavior. Unknown references
+use the existing XESSA2001 diagnostics; a compile-time or keyframe member is rejected at the left
+reference and its declaration is omitted. This syntax is not supported in token/group definitions,
+keyframes or descriptor blocks. Reading the same custom property that a declaration sets creates a
+native CSS custom-property cycle; authors should use a distinct palette token and direct reads for
+local shadows.
+
 **Runtime token as a `var()` name (2026-11-28).** The first argument of an authored `var()` call
 expects a custom-property name, so a `$` reference that is the **entire** first argument MUST render
 as that token's custom-property name, without a wrapping `var()`. With prefix `ui`,

@@ -1,39 +1,49 @@
-/*
-* Runtime theme tokens (SPECIFICATION.md §6.2, ADR-0016).
-*
-* Every declaration becomes a native custom property named with the consuming
-* build's prefix (`--pf-*` here) plus a `prefers-color-scheme: dark` override:
-*
-*   :root { --pf-canvas: #f2efe6; ... }
-*   @media (prefers-color-scheme: dark) { :root { --pf-canvas: #0c110f; ... } }
-*
-* The entry imports this module with `styles`, so the `:root` block is emitted
-* in portfolio.css. Components and sections import it as a token namespace and
-* reference `$theme.*`, which the compiler rewrites to `var(--pf-*)` — the
-* values therefore follow the system theme without any page-level JavaScript.
-*
-* `index.html` adds a manual Auto/Light/Dark control for demo purposes: it
-* mirrors the values of the emitted dark `:root` block onto the document root
-* instead of duplicating any token value in HTML.
-*/
+/* Palette values live here once; semantic runtime tokens select them. */
 @setup {
   prefix: "pf";
   module: true;
 }
 
+@variables {
+  light-canvas: #f2efe6;
+  dark-canvas: #0c110f;
+  light-surface: #fbfaf5;
+  dark-surface: #121916;
+  light-raised: #ffffff;
+  dark-raised: #18211d;
+  light-ink: #191d1a;
+  dark-ink: #edf2ed;
+  light-muted: #5e675f;
+  dark-muted: #a7b5ab;
+  light-faint: #656d66;
+  dark-faint: #84938a;
+  light-border: #ddd8c9;
+  dark-border: #28342d;
+  light-accent: #0b6b5f;
+  dark-accent: #5eead4;
+  light-accent-soft: #d9efe7;
+  dark-accent-soft: #123c35;
+  light-accent-ink: #ffffff;
+  dark-accent-ink: #042f2a;
+  light-amber: #c97b16;
+  dark-amber: #f0b45e;
+  light-amber-soft: #f6e7cd;
+  dark-amber-soft: #3a2a12;
+}
+
 @runtime {
-  canvas: #f2efe6 @dark #0c110f;
-  surface: #fbfaf5 @dark #121916;
-  raised: #ffffff @dark #18211d;
-  ink: #191d1a @dark #edf2ed;
-  muted: #5e675f @dark #a7b5ab;
-  faint: #656d66 @dark #84938a;
-  border: #ddd8c9 @dark #28342d;
-  accent: #0b6b5f @dark #5eead4;
-  accent-soft: #d9efe7 @dark #123c35;
-  accent-ink: #ffffff @dark #042f2a;
-  amber: #c97b16 @dark #f0b45e;
-  amber-soft: #f6e7cd @dark #3a2a12;
+  canvas: $light-canvas @dark $dark-canvas;
+  surface: $light-surface @dark $dark-surface;
+  raised: $light-raised @dark $dark-raised;
+  ink: $light-ink @dark $dark-ink;
+  muted: $light-muted @dark $dark-muted;
+  faint: $light-faint @dark $dark-faint;
+  border: $light-border @dark $dark-border;
+  accent: $light-accent @dark $dark-accent;
+  accent-soft: $light-accent-soft @dark $dark-accent-soft;
+  accent-ink: $light-accent-ink @dark $dark-accent-ink;
+  amber: $light-amber @dark $dark-amber;
+  amber-soft: $light-amber-soft @dark $dark-amber-soft;
   shadow: 0 18px 50px -30px rgb(20 30 24 / 0.35) @dark 0 18px 50px -28px rgb(0 0 0 / 0.7);
 }
 

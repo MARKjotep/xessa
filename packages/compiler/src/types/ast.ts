@@ -275,6 +275,8 @@ export interface Declaration {
   readonly kind: "declaration";
   /** Property name exactly as authored, including custom properties (`--brand`). */
   readonly property: string;
+  /** Complete authored `$name`/`$namespace.name` property token, when present. */
+  readonly propertyReference?: Token;
   /** Raw base-value slice, including a trailing `!important` when present. */
   readonly value: string;
   /**

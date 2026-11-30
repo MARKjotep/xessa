@@ -83,6 +83,8 @@ mediaTypes    = "@media-types" "{" { aliasDeclaration } "}" ;
 rule          = selector "{" { declaration | rule | conditionalBlock | nativeAtRule
                 | groupUseSite } "}" ;
 declaration   = property ":" cssValue { modifier cssValue } ";" ;
+property      = cssProperty | runtimeTokenReference ;
+runtimeTokenReference = "$" identifier [ "." identifier ] ;
 modifier      = "@" alias { "+" alias } ;
 conditionalBlock = modifier "{" { declaration | rule | conditionalBlock } "}" ;
 groupDefinition = "@group" "." groupName "{" { declaration | groupComposition } "}" ;
@@ -112,6 +114,17 @@ setting key — within one block or across blocks — is rejected.
 | `@runtime { name: value [@alias value]; }` | top level | Native custom properties with optional conditional values. |
 | `@media-types { alias: condition; }` | top level | File-local media aliases, merged over built-ins and project config. |
 | `@group.<name> { declaration; }` | top level (definition), rule body (use site) | Reusable declaration defaults (ADR-0017, ADR-0025). A definition emits nothing and may compose another group; a use site splices the effective defaults and then its overrides. |
+
+In an ordinary style rule, a complete `$name` or `$namespace.name` property resolves to the
+custom-property name of an `@runtime` token in the declaration's authoring module. It accepts
+inline variants and nested or conditional rules, and requires the CSSX semicolon. For example,
+`$theme.canvas: gold;` emits `--<effective-prefix>-canvas: gold;`. These property-name references
+do not register a root value by themselves. Unknown names retain their normal `XESSA2001`
+diagnostics; compile-time and keyframe references are rejected and the declaration is omitted.
+Property-name references are not supported in token definitions, groups, keyframes or descriptor
+blocks. A declaration that sets a custom property and reads that same property in its value forms a
+native CSS custom-property cycle; use a distinct palette token and direct reads when shadowing a
+value locally.
 
 `@use` imports compile-time tokens by default; without the `styles` clause it never imports rules.
 The optional `styles` clause makes the import rule-bearing (ADR-0014): the module's rules are merged

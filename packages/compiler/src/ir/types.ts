@@ -16,6 +16,8 @@ import type { Span } from "../types/span.js";
 export interface DeclarationIr {
   /** Property exactly as authored, including custom properties (`--brand`). */
   readonly property: string;
+  /** Authored runtime-token property reference and its precise source span. */
+  readonly propertyReference?: { readonly authored: string; readonly span: Span };
   /**
    * Raw value slice exactly as authored, including a trailing `!important`
    * when the segment carried one (ADR-0003).

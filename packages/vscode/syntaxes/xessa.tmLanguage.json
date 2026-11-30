@@ -277,12 +277,24 @@
     },
     "declaration": {
       "name": "meta.declaration.xessa",
-      "begin": "(?:^|(?<=\\{)|(?<=\\})|(?<=;))\\s*(--[A-Za-z_][\\w-]*|-?[A-Za-z_][\\w-]*)(\\s*)(:)",
+      "begin": "(?:^|(?<=\\{)|(?<=\\})|(?<=;))\\s*((\\$[A-Za-z_][\\w-]*)(\\.)([A-Za-z_][\\w-]*)|(\\$[A-Za-z_][\\w-]*)|--[A-Za-z_][\\w-]*|-?[A-Za-z_][\\w-]*)(\\s*)(:)",
       "beginCaptures": {
         "1": {
           "name": "support.type.property-name.css"
         },
+        "2": {
+          "name": "variable.other.xessa variable.other.namespace.xessa"
+        },
         "3": {
+          "name": "punctuation.accessor.xessa"
+        },
+        "4": {
+          "name": "variable.other.member.xessa"
+        },
+        "5": {
+          "name": "variable.other.xessa"
+        },
+        "7": {
           "name": "punctuation.separator.key-value.css"
         }
       },
@@ -311,6 +323,9 @@
         },
         {
           "include": "#selector-pseudo-element"
+        },
+        {
+          "include": "#selector-root"
         },
         {
           "include": "#selector-pseudo-class-function"
@@ -446,6 +461,10 @@
     "selector-pseudo-class": {
       "match": "(?<!:):(?!:)[A-Za-z][\\w-]*",
       "name": "entity.other.attribute-name.pseudo-class.css"
+    },
+    "selector-root": {
+      "match": ":root\\b",
+      "name": "entity.name.tag.css"
     },
     "attribute-selector": {
       "name": "meta.attribute-selector.xessa",

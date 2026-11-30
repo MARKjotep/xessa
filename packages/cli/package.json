@@ -1,6 +1,6 @@
 {
   "name": "@xessa/cli",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "Xessa command line interface: build, check, watch, format and clean.",
   "type": "module",
   "license": "MIT",
@@ -20,7 +20,7 @@
     "access": "public"
   },
   "dependencies": {
-    "@xessa/compiler": "0.1.8"
+    "@xessa/compiler": "0.1.9"
   },
   "bin": {
     "xessa": "./dist/index.js"

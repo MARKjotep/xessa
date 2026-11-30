@@ -4,6 +4,22 @@ All notable changes to Xessa are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/). Pre-1.0 syntax changes are called out explicitly.
 
+## [0.1.9] - 2026-12-01
+
+Patch candidate for `@xessa/compiler` and `@xessa/cli`; the VS Code extension moves to `0.1.6`.
+
+### Compiler
+
+- Reuse `@variables` values in `@runtime` definitions and manually selected `[data-theme]` palettes.
+- Use runtime token names as selector-local custom properties without changing their global runtime
+  values; reject compile-time tokens used as property names.
+- Preserve automatic system-theme behavior while supporting explicit light and dark browser themes.
+
+### Editor and examples
+
+- Add portfolio examples for automatic and manual theme switching, including `$theme.canvas` reads.
+- Highlight runtime token property declarations and color `:root` with selector names.
+
 ## [0.1.7] - 2026-11-29
 
 Patch candidate for republishing the compiler and CLI with the latest group-composition and CSSX

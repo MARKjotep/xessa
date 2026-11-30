@@ -169,6 +169,15 @@ describe("formatter idempotence", () => {
 });
 
 describe("canonical layout", () => {
+  test("runtime-token property names round trip", () => {
+    const source = ".card { $theme.canvas: gold; $canvas: red @dark black; }\n";
+    const result = format(source, "src/theme.cssx");
+    expect(result.diagnostics).toEqual([]);
+    expect(format(result.formatted, "src/theme.cssx").formatted).toBe(result.formatted);
+    expect(result.formatted).toContain("$theme.canvas: gold;");
+    expect(result.formatted).toContain("$canvas: red @dark black;");
+  });
+
   test("directives, declarations, variants, nesting and conditions", () => {
     const source = [
       '@setup { prefix: "ui"; css-dir: "../styles"; }',

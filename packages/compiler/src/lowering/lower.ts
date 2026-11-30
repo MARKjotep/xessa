@@ -166,8 +166,19 @@ class Lowerer {
             break;
           }
           const spans = declarationSegmentSpans(item);
+          const propertyReference =
+            item.propertyReference === undefined
+              ? undefined
+              : {
+                  authored: item.propertyReference.value,
+                  span: {
+                    start: item.propertyReference.start,
+                    end: item.propertyReference.end,
+                    file: item.span.file,
+                  },
+                };
           add(
-            declarationIr(item.property, item.value, spans.base, item.important),
+            declarationIr(item.property, item.value, spans.base, item.important, propertyReference),
             scope.condition,
           );
           for (let index = 0; index < item.variants.length; index++) {
@@ -176,7 +187,13 @@ class Lowerer {
             const span = spans.variants[index] ?? item.span;
             if (variant.aliases.length === 0) {
               add(
-                declarationIr(item.property, variant.value, span, variant.important),
+                declarationIr(
+                  item.property,
+                  variant.value,
+                  span,
+                  variant.important,
+                  propertyReference,
+                ),
                 scope.condition,
               );
               continue;
@@ -188,7 +205,13 @@ class Lowerer {
               continue;
             }
             add(
-              declarationIr(item.property, variant.value, span, variant.important),
+              declarationIr(
+                item.property,
+                variant.value,
+                span,
+                variant.important,
+                propertyReference,
+              ),
               resolution.condition,
             );
           }
@@ -231,6 +254,18 @@ class Lowerer {
     scope: Scope,
     add: (declaration: DeclarationIr, condition: MediaConditionIr | null) => void,
   ): void {
+    if (declaration.propertyReference !== undefined) {
+      this.#report(
+        "XESSA1001",
+        "Runtime-token property names are only allowed in ordinary style rules.",
+        {
+          start: declaration.propertyReference.start,
+          end: declaration.propertyReference.end,
+          file: declaration.span.file,
+        },
+      );
+      return;
+    }
     if (declaration.variants.length > 0 || scope.aliases.length > 0) {
       this.#report(
         "XESSA3001",
@@ -371,6 +406,18 @@ class Lowerer {
     for (const item of atRule.block ?? []) {
       switch (item.kind) {
         case "declaration": {
+          if (item.propertyReference !== undefined) {
+            this.#report(
+              "XESSA1001",
+              "Runtime-token property names are only allowed in ordinary style rules.",
+              {
+                start: item.propertyReference.start,
+                end: item.propertyReference.end,
+                file: item.span.file,
+              },
+            );
+            break;
+          }
           if (!descriptorBlock) {
             this.#report("XESSA1001", "declaration outside a rule", item.span);
             break;

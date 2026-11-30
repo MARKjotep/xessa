@@ -23,11 +23,22 @@ export function declarationIr(
   value: string,
   span: Span,
   important?: boolean,
+  propertyReference?: { readonly authored: string; readonly span: Span },
 ): DeclarationIr {
+  const reference =
+    propertyReference === undefined
+      ? undefined
+      : { authored: propertyReference.authored, span: Object.freeze(propertyReference.span) };
   return Object.freeze(
-    important === undefined
+    important === undefined && reference === undefined
       ? { property, value, span: Object.freeze(span) }
-      : { property, value, important, span: Object.freeze(span) },
+      : {
+          property,
+          value,
+          ...(important === undefined ? {} : { important }),
+          ...(reference === undefined ? {} : { propertyReference: reference }),
+          span: Object.freeze(span),
+        },
   );
 }
 

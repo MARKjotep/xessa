@@ -12,10 +12,10 @@ with zero runtime dependencies, the `xessa` CLI drives it from Node or Bun, and 
 is an interface to the same compiler.
 
 Xessa is at **v0.1** — implementation complete. **`0.1.5` is the latest published npm version** for
-`@xessa/compiler` and `@xessa/cli` (owner-confirmed); the working tree prepares patch `0.1.8` — see
-[docs/release.md](docs/release.md). The release gate passed: 1,463 tests passed, 2 skipped, and all
-96 browser tests passed. The VS Code extension is **not on the Marketplace yet**: version `0.1.5`
-is being prepared as a VSIX with Marketplace name `xessaa` and display name `Xessa CSS`. It is an
+`@xessa/compiler` and `@xessa/cli` (owner-confirmed); the working tree prepares patch `0.1.9` — see
+[docs/release.md](docs/release.md). Compiler, CLI and extension builds passed and the `0.1.6` VSIX
+is packaged locally; the full release gate is still pending. The extension is **not on the
+Marketplace**: its Marketplace name is `xessaa` and display name is `Xessa CSS`. It is an
 MVP with a deliberately small, honest
 feature set — read [compatibility](docs/compatibility.md) and
 [known limitations](docs/known-limitations.md) before adopting it. The normative language definition
@@ -123,12 +123,12 @@ or `npx @xessa/cli` (or `node node_modules/@xessa/cli/dist/index.js`) with Node.
 package is unavailable; use `npx @xessa/cli`, or install `@xessa/cli` first so the local `xessa` bin
 is available (`bunx xessa`).
 
-The VS Code extension is **not published to the Marketplace yet**; the `0.1.5` VSIX is ready, but
+The VS Code extension is **not published to the Marketplace yet**; the `0.1.6` VSIX is ready, but
 Marketplace authentication needs to be refreshed for publisher `xessa`. Build the local VSIX from
 this checkout and install it by hand:
 
 ```sh
-bun run release:check      # also produces packages/vscode/xessaa-0.1.5.vsix
+bun run release:check      # also produces packages/vscode/xessaa-0.1.6.vsix
 # Extensions view → … → Install from VSIX
 ```
 

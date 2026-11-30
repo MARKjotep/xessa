@@ -42,8 +42,7 @@ Or from this directory with an installed `xessa` CLI:
 cd examples/portfolio && xessa build
 ```
 
-Then serve the directory so the page can read the generated stylesheet's rules for the theme
-control (`file://` may block CSSOM access in some browsers):
+Then serve the directory to preview the page:
 
 ```sh
 cd examples/portfolio && python3 -m http.server 4173
@@ -90,7 +89,7 @@ every token is addressable under each alias while declarations read by family:
 | --- | --- | --- |
 | `src/portfolio.cssx` | Single-entry build, rule-merge imports | `@use "./layout.cssx" styles;` with `@setup` paths for one CSS file and one map |
 | `src/tokens.cssx` | Compile-time tokens, namespaced imports | `@variables { ink: #191d1a; section: 104px; }` + `@use "./tokens.cssx" as color;` → `$color.ink` |
-| `src/theme.cssx` | Runtime tokens, media variant, merge order | `@runtime { accent: #0b6b5f @dark #5eead4; }` → `:root { --pf-accent: … }` and `@media (prefers-color-scheme: dark) { :root { --pf-accent: #5eead4; } }`; consumers emit `var(--pf-accent)` |
+| `src/theme.cssx` | Named light/dark palette values and automatic runtime aliases | `@variables { light-accent: #0b6b5f; dark-accent: #5eead4; }` plus `@runtime { accent: $light-accent @dark $dark-accent; }`; consumers continue to read `$theme.accent` |
 | `src/layout.cssx` | Shell classes, responsive variants, `@reduced` | `@use "./tokens.cssx" as space;` + `@md { order: 0; width: auto; }` + `@reduced { scroll-behavior: auto; }` |
 | `src/components.cssx` | Reusable groups and use-site overrides | `@group.card { padding: $space.card; border: 1px solid $color.border; }` then `.skill-card { @group.card { padding: 22px; background: $theme.surface; } }` |
 | `src/components.cssx` | Built-in keyframe namespace | `@keyframes rise { … }` + `animation-name: $keyframes.rise;` |
@@ -103,16 +102,17 @@ as ADR-0017 documents.
 
 ## Theme control
 
-`theme.cssx` follows the same mechanism as `examples/overrides`: runtime tokens become a `:root`
-block plus one `@media (prefers-color-scheme: dark)` block, and component rules use `var(--pf-*)`.
-The page therefore follows the operating system with no JavaScript.
+`theme.cssx` owns each light and dark palette literal once as a named `@variables` token. Semantic
+`@runtime` tokens such as `canvas` reference those values for automatic light and dark root
+properties. The entry stylesheet binds the existing component properties to the namespaced palette
+values only on explicit `data-theme="light"` / `data-theme="dark"` selectors. Auto (an absent theme
+attribute) follows the system; invalid attribute values also leave the automatic CSS selection in
+effect. Component rules continue to read the same `$theme.*` properties.
 
-The Auto / Light / Dark control is a preview aid. **Auto** does nothing and lets the media query
-decide. **Light** and **Dark** read the compiler-emitted `:root` values (the base block, plus the
-dark block when forcing dark) from the stylesheet's CSSOM and copy them onto the document root. No
-token value is duplicated in `index.html`, and adding a token to `theme.cssx` automatically reaches
-the control. Attribute-based theme conditions are not part of v0.1 (`docs/compatibility.md`), which
-is why the control mirrors values rather than asking the compiler for a `[data-theme]` selector.
+The Auto / Light / Dark control updates the root attribute, its pressed button state, and the saved
+`pf-theme` preference. The stylesheet owns palette values and `color-scheme`, so the control never
+reads CSSOM rules or writes inline theme properties. Returning to Auto removes the attribute and
+responds to system preference changes immediately.
 
 ## Replace placeholder content
 
@@ -138,9 +138,10 @@ the generated class map).
 
 ## Validation performed
 
-- `(cd examples/portfolio && bun ../../packages/cli/src/index.ts build)` → exit 0, 6 entries (the
-  entry plus five `module: true` modules), 2 files written, 0 warnings.
-- `generated/styles/portfolio.css` contains the `:root` runtime block, the dark media block, one
-  `@keyframes rise`, ~100 `var(--pf-*)` references, and each source rule exactly once.
+- `(cd examples/portfolio && bun ../../packages/cli/src/index.ts build)` → exit 0, 7 entries, 2
+  files written, 0 warnings.
+- `generated/styles/portfolio.css` contains the named palette properties, automatic dark media
+  bindings, explicit root attribute bindings, one `@keyframes rise`, and ~100 `var(--pf-*)`
+  references.
 - Every class in `index.html` exists in `generated/maps/portfolio.map.js` (94 used / 94 exported).
 - `bun run verify` passes (see the task report for the recorded counts).

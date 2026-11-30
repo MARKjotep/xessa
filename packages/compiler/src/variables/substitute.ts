@@ -5,7 +5,7 @@ import type { Diagnostic } from "../types/diagnostics.js";
 import { error } from "../types/diagnostics.js";
 import type { Token } from "../types/token.js";
 import { groupDefaultSegments, segmentValueTokens } from "./ast.js";
-import { expandValue } from "./expand.js";
+import { expandValue, resolveReference, splitReference } from "./expand.js";
 import type { ExpansionHooks, ValueOrigin } from "./expand.js";
 import { effectivePrefix, runtimePropertyName } from "./naming.js";
 import type { VariableNamingOptions } from "./naming.js";
@@ -115,7 +115,38 @@ export function substitute(
     // Expanded group defaults are the only IR declarations whose segment lives
     // inside a `@group` definition; definitions never emit on their own.
     const groupDefault = index.groupDefaults.has(declaration.span.start);
-    if (!declaration.value.includes("$")) return declaration;
+    let property = declaration.property;
+    if (declaration.propertyReference !== undefined) {
+      const authoredReference = declaration.propertyReference.authored;
+      const reference = splitReference(authoredReference);
+      if (reference === null) return null;
+      const resolution = resolveReference(
+        reference,
+        module,
+        graph,
+        declaration.propertyReference.span,
+      );
+      if (resolution.kind === "error") {
+        diagnostics.push(resolution.diagnostic);
+        return null;
+      }
+      if (resolution.kind !== "runtime") {
+        const sourceKind = resolution.kind === "compile" ? "@variables" : "the keyframes namespace";
+        diagnostics.push(
+          error(
+            "XESSA2001",
+            `"${authoredReference}" resolves through ${sourceKind}. Only @runtime tokens can be used as property names.`,
+            declaration.propertyReference.span,
+          ),
+        );
+        return null;
+      }
+      property = runtimePropertyName(resolution.token.name, prefix);
+    }
+    if (!declaration.value.includes("$")) {
+      if (property === declaration.property) return declaration;
+      return declarationIr(property, declaration.value, declaration.span, declaration.important);
+    }
 
     let rejectedRuntime = false;
     const hooks: ExpansionHooks = {
@@ -146,8 +177,8 @@ export function substitute(
     };
     const expanded = expandValue(declaration.value, origin, graph, hooks);
     if (rejectedRuntime || expanded === null) return null;
-    if (expanded === declaration.value) return declaration;
-    return declarationIr(declaration.property, expanded, declaration.span, declaration.important);
+    if (expanded === declaration.value && property === declaration.property) return declaration;
+    return declarationIr(property, expanded, declaration.span, declaration.important);
   });
 
   return { ir: mapped.ir, diagnostics };

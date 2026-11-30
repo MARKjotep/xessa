@@ -105,6 +105,12 @@ scopeSuite("rendered scopes — media, nesting and global fixtures", () => {
     expectScoped(tokens, "2n", "constant.numeric.css");
   });
 
+  test(":root receives the selector color scope", () => {
+    const tokens = tokenize(':root[data-theme="light"] { color: red; }');
+    expectScoped(tokens, ":root", "entity.name.tag.css");
+    expectNeverScoped(tokens, ":root", "entity.other.attribute-name.pseudo-class.css");
+  });
+
   test(":global keeps a pseudo-class scope and re-enters selector context", () => {
     const tokens = tokenize(fixture("global/escape/input.cssx"));
     expectScoped(tokens, ":global", "entity.other.attribute-name.pseudo-class.xessa");
@@ -279,6 +285,14 @@ scopeSuite("rendered scopes — semantic-token fallbacks", () => {
     const tokens = tokenize("@variables { spacing: 4px; }\n.a { padding: $spacing; }");
     expectScoped(tokens, "$spacing", "variable.other.xessa");
     expectNeverScoped(tokens, "$spacing", "variable.other.namespace.xessa");
+  });
+
+  test("runtime-token property names use variable scopes instead of selector fallback", () => {
+    const tokens = tokenize(".hello { $theme.canvas: gold; }");
+    expectScoped(tokens, "$theme", "variable.other.namespace.xessa");
+    expectScoped(tokens, "canvas", "variable.other.member.xessa");
+    expectNeverScoped(tokens, "$theme", "entity.name.tag.css");
+    expectNeverScoped(tokens, "canvas", "entity.other.attribute-name.class.css");
   });
 
   test("a $keyframes member carries the member and keyframe fallback scopes", () => {

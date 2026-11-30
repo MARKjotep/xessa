@@ -22,3 +22,46 @@
   tests when testing/verification is requested. T005 supports relative `extends`; package-based
   `extends` and broader TypeScript resolution rules are not supported.
 - **Next:** Uninstall the prior extension, install the rebuilt same-version VSIX, then reload VS Code.
+
+## Manual CSS theme planning checkpoint
+
+- **Objective:** Support manual browser theme selection with runtime tokens and selector-local
+  runtime property names.
+  See [MASTERPLAN.md](MASTERPLAN.md#proposed-milestone--manual-themes-and-selector-local-runtime-properties).
+- **Contract:** A whole `$token` or `$namespace.token` on the left of a style
+  declaration borrows the emitted property name without registering a root provider. Runtime reads
+  and automatic media keep their current behavior. Palette literals live once in `@variables`;
+  `@runtime` uses them for Auto and its `@dark` variant. Manual `data-theme` selectors assign
+  those same custom-property names from the compile-time values.
+- **Baseline:** `7f66455`, clean at entry. Corrected a pre-existing stray `Q` in
+  `examples/portfolio/src/layout.cssx` and rebuilt generated portfolio CSS. Confirmed no `Q`
+  remains in the source/output.
+- **Tasks:** T008 | VERIFIED | compiler implementation, `/root/budget_worker` (GPT-6 Luna High)
+  | `.ai/reports/T008.md`; T009 | VERIFIED | portfolio implementation, `/root/budget_worker2`
+  (GPT-6 Luna High) | `.ai/reports/T009.md`.
+- **Verification:** Root ran the focused compiler/editor suite (219 pass), typecheck (pass),
+  portfolio build (7 entries, 0 warnings), and theme browser suite (12 pass across Chromium,
+  Firefox and WebKit). The independent verifier's V002 coverage findings were addressed with
+  same-name merge-order and compiled selector-local sibling tests; follow-up review is pending.
+  `git diff --check` passes.
+- **Known failures:** `bun run lint` exits 1 on two findings in untouched
+  `packages/vscode/src/comments.ts`. The implementation worker's full `bun run test` reported
+  five failures in unrelated extension-host/controller tests (1,465 passed, 2 skipped).
+- **Editor color follow-up:** The VS Code grammar now treats `$theme.canvas:` as a runtime-token
+  property declaration and scopes its sigil/member with the existing variable colors. `:root`
+  receives only the type-selector color scope. The
+  targeted rendered-scope tests for both cases pass. A separate pre-existing rendered-scope test
+  remains among the reported extension-suite failures.
+- **Verification note:** V002 confirms the merge-order and generated local/sibling checks; broader
+  edge-case syntax coverage remains partial.
+- **Next:** Release candidate versioning and local VSIX packaging; no registry or Marketplace publish
+  requested.
+
+## Patch release preparation — 2026-12-01
+
+- **Versions:** compiler and CLI `0.1.9`; VS Code extension `0.1.6`; CLI pins compiler `0.1.9`.
+- **Validation:** compiler, CLI and VS Code builds passed. `vsce package --no-dependencies` produced
+  `packages/vscode/xessaa-0.1.6.vsix` (17 files, 271.68 KB). `git diff --check` passed. The full
+  release gate and test suites were not run for this packaging request.
+- **Publication:** No npm or Marketplace publication performed.
+- **Next:** Commit and push the prepared patch candidate.

@@ -61,6 +61,7 @@ interface RuntimePipeline {
   readonly graph: ModuleGraph;
   readonly lowered: StylesheetIr;
   readonly substituted: StylesheetIr;
+  readonly substitutionDiagnostics: ReturnType<typeof substitute>["diagnostics"];
   readonly result: RuntimeEmitResult;
 }
 
@@ -77,7 +78,13 @@ async function runRuntime(
   const lowered = lower(record.ast, { file: entry } as CompileOptions);
   const substituted = substitute(lowered.ir, graph, entry, options);
   const result = emitRuntimeTokens(substituted.ir, graph, entry, options);
-  return { graph, lowered, substituted: substituted.ir, result };
+  return {
+    graph,
+    lowered,
+    substituted: substituted.ir,
+    substitutionDiagnostics: substituted.diagnostics,
+    result,
+  };
 }
 
 function ruleSummary(rule: RuleIr): {
@@ -111,6 +118,82 @@ function declarationsOf(ir: StylesheetIr): DeclarationIr[] {
 }
 
 describe("runtime tokens: fixtures", () => {
+  test("namespaced runtime tokens can name selector-local properties without registering a provider", async () => {
+    const entry = `${WORKSPACE}/local-property/input.cssx`;
+    const { result, substituted, substitutionDiagnostics } = await runRuntime(
+      {
+        [`${WORKSPACE}/local-property/theme.cssx`]:
+          "@runtime { canvas: #eee; }\n@variables { spacing: 16px; }\n",
+        [entry]:
+          '@use "./theme.cssx" as theme;\n.card { $theme.canvas: gold; $theme.spacing: 24px; padding: $theme.spacing; }\n',
+      },
+      entry,
+      { prefix: "pf" },
+    );
+
+    expect(substitutionDiagnostics.map((diagnostic) => diagnostic.code)).toEqual(["XESSA2001"]);
+    expect(substitutionDiagnostics[0]?.span).toEqual({
+      start: 59,
+      end: 73,
+      file: entry,
+    });
+    expect(
+      substituted.rules.flatMap((node) =>
+        "declarations" in node
+          ? node.declarations.map((declaration) => [declaration.property, declaration.value])
+          : [],
+      ),
+    ).toEqual([
+      ["--pf-canvas", "gold"],
+      ["padding", "16px"],
+    ]);
+    expect(rootRules(result.ir)).toEqual([]);
+  });
+
+  test("property-only runtime references do not change the root winner from a later provider", async () => {
+    const entry = `${WORKSPACE}/local-property-winner/input.cssx`;
+    const { result, substituted } = await runRuntime(
+      {
+        [`${WORKSPACE}/local-property-winner/base.cssx`]:
+          "@runtime { canvas: #111111 @dark #121212; }\n",
+        [`${WORKSPACE}/local-property-winner/later.cssx`]:
+          "@runtime { canvas: #222222 @dark #232323; }\n",
+        [entry]:
+          '@use "./base.cssx" as base;\n' +
+          '@use "./later.cssx" as later;\n' +
+          ".card { $later.canvas: gold; color: $base.canvas; }\n",
+      },
+      entry,
+      { prefix: "pf" },
+    );
+
+    expect(result.diagnostics).toEqual([]);
+    expect(rootRules(result.ir).map(ruleSummary)).toEqual([
+      {
+        selector: ":root",
+        query: null,
+        keys: [],
+        declarations: [["--pf-canvas", "#111111"]],
+      },
+      {
+        selector: ":root",
+        query: "(prefers-color-scheme: dark)",
+        keys: ["dark"],
+        declarations: [["--pf-canvas", "#121212"]],
+      },
+    ]);
+    expect(
+      substituted.rules.flatMap((node) =>
+        "declarations" in node
+          ? node.declarations.map((declaration) => [declaration.property, declaration.value])
+          : [],
+      ),
+    ).toEqual([
+      ["--pf-canvas", "gold"],
+      ["color", "var(--pf-canvas)"],
+    ]);
+  });
+
   test("runtime/basic emits a :root custom property and a conditional override", async () => {
     const entry = `${WORKSPACE}/runtime/basic/input.cssx`;
     const { result } = await runRuntime(fixtureFiles("runtime", "basic"), entry, { prefix: "ui" });

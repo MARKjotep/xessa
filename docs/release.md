@@ -3,16 +3,16 @@
 This page records what `bun run release:check` validates, how to publish, and the remaining manual
 steps for the package owners.
 
-**Current status (2026-11-30):** The last repo-recorded owner confirmation was `@xessa/compiler` and
-`@xessa/cli` `0.1.5`; the CLI pinned `@xessa/compiler@0.1.5`. Patch `0.1.8` for both npm packages
-and extension `0.1.5` are prepared in this working tree, with publication pending. The patch adds
-tsconfig path resolution for `@use`, selector highlighting fixes, and the existing CSSX line comment,
-group expansion and nested group editor improvements.
-The repository root stays private at `0.1.1` and is not published. The latest full release gate passed:
-1,463 tests passed,
-2 opt-in soak tests skipped, 0 failed; all 96 browser tests passed. The VS Code host ran all 15
-scenarios (1,006 assertions). The extension is not yet on the Marketplace; the local VSIX is
-`xessaa-0.1.5.vsix` under publisher `xessa`, Marketplace name `xessaa`, and display name `Xessa CSS`.
+**Current status (2026-12-01):** The last repo-recorded owner confirmation was `@xessa/compiler` and
+`@xessa/cli` `0.1.5`; the CLI pinned `@xessa/compiler@0.1.5`. Patch `0.1.9` for both npm packages
+and extension `0.1.6` are prepared in this working tree, with publication pending. The patch adds
+manual light/dark theme selection through `[data-theme]`, selector-local runtime properties, and
+related compiler and editor highlighting fixes, alongside the prior `@use`, group and comment work.
+The repository root stays private at `0.1.1` and is not published. The previous full release gate
+passed before the manual-theme changes: 1,463 tests passed, 2 opt-in soak tests skipped, and all 96
+browser tests passed. The VS Code host ran all 15 scenarios (1,006 assertions). The current
+candidate still needs its release gate. The extension is not yet on the Marketplace; the local VSIX is
+`xessaa-0.1.6.vsix` under publisher `xessa`, Marketplace name `xessaa`, and display name `Xessa CSS`.
 
 Source files use the `.cssx` extension; the language ID, packages, CLI command and diagnostics stay
 Xessa ([ADR-0013](decisions/ADR-0013-cssx-file-extension.md)).
@@ -29,7 +29,7 @@ It runs, in order:
 2. `bun run test:browser` — Playwright computed-style gate (Chromium required; Firefox/WebKit when
    installed).
 3. `bun run --cwd packages/compiler build` and `bun run --cwd packages/cli build` — emit `dist`.
-4. Package metadata assertion: compiler/CLI/extension names, versions (`0.1.8`, `0.1.8`, `0.1.5`),
+4. Package metadata assertion: compiler/CLI/extension names, versions (`0.1.9`, `0.1.9`, `0.1.6`),
    licences, entry points, the CLI's exact `@xessa/compiler` dependency pin, extension icon and the
    `xessa` language contribution with `.cssx` files.
 5. `npm pack --dry-run --json --workspace @xessa/compiler` and `@xessa/cli` — assert the tarballs
@@ -49,7 +49,7 @@ Each sub-result is printed. `release:check` does not publish anything and does n
 
 ## Manual release steps
 
-Publishing `0.1.5` was completed on 2026-11-29 (owner-confirmed); the prepared `0.1.8`/`0.1.5` patch
+Publishing `0.1.5` was completed on 2026-11-29 (owner-confirmed); the prepared `0.1.9`/`0.1.6` patch
 release follows these steps.
 
 1. **Metadata URLs are final.** The repository/homepage/bugs URLs are
@@ -58,11 +58,11 @@ release follows these steps.
    the root manifest carries the same metadata. No placeholder remains.
 2. **Publish, in this order:**
    - **Compiler:** `npm publish --workspace @xessa/compiler --access public`.
-   - **CLI:** the CLI pins the compiler to an exact version (`"@xessa/compiler": "0.1.8"`). npm does
+   - **CLI:** the CLI pins the compiler to an exact version (`"@xessa/compiler": "0.1.9"`). npm does
      not rewrite the `workspace:` protocol at pack/publish, so a new compiler release requires
      bumping the CLI dependency to the same version, rebuilding and re-packing the CLI before its own
      publish. Confirm the packed manifest before publishing:
-     `tar -xzOf xessa-cli-0.1.8.tgz package/package.json | grep '@xessa/compiler'`, then
+     `tar -xzOf xessa-cli-0.1.9.tgz package/package.json | grep '@xessa/compiler'`, then
      `npm publish --workspace @xessa/cli --access public`.
    - **VS Code Marketplace:** `cd packages/vscode && vsce publish` (publisher `xessa`;
      needs the `xessa` publisher account and Marketplace *Manage* credentials via

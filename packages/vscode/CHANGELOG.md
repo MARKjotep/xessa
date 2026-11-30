@@ -1,5 +1,11 @@
 # Changelog — Xessa for VS Code
 
+## 0.1.6 — 2026-12-01
+
+- Highlight runtime token property declarations such as `$theme.canvas:` with variable scopes.
+- Color `:root` with selector names in selectors such as `:root[data-theme="light"]`.
+- Local VSIX patch release; Marketplace publication remains a separate step.
+
 ## 0.1.5 — 2026-11-30
 
 - `@use` resolves non-package imports through TypeScript `paths` and `baseUrl` settings.

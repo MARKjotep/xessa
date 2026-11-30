@@ -16,12 +16,50 @@
 * compile-time values are still available to every module that imports it.
 */
 @use "./tokens.cssx" as tokens;
-
 /* `styles` merges rules (and the runtime `:root` block) into this build. */
 @use "./theme.cssx" as theme styles;
-
 @use "./layout.cssx" styles;
-
 @use "./components.cssx" styles;
-
 @use "./sections.cssx" styles;
+
+/* Auto follows the runtime token variant; native controls match its scheme. */
+:root {
+  color-scheme: light;
+
+  @dark {
+    color-scheme: dark;
+  }
+}
+
+/* Exact known modes override Auto; other attribute values retain Auto. */
+:root[data-theme="light"] {
+  $theme.canvas: $theme.light-canvas;
+  $theme.surface: $theme.light-surface;
+  $theme.raised: $theme.light-raised;
+  $theme.ink: $theme.light-ink;
+  $theme.muted: $theme.light-muted;
+  $theme.faint: $theme.light-faint;
+  $theme.border: $theme.light-border;
+  $theme.accent: $theme.light-accent;
+  $theme.accent-soft: $theme.light-accent-soft;
+  $theme.accent-ink: $theme.light-accent-ink;
+  $theme.amber: $theme.light-amber;
+  $theme.amber-soft: $theme.light-amber-soft;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  $theme.canvas: $theme.dark-canvas;
+  $theme.surface: $theme.dark-surface;
+  $theme.raised: $theme.dark-raised;
+  $theme.ink: $theme.dark-ink;
+  $theme.muted: $theme.dark-muted;
+  $theme.faint: $theme.dark-faint;
+  $theme.border: $theme.dark-border;
+  $theme.accent: $theme.dark-accent;
+  $theme.accent-soft: $theme.dark-accent-soft;
+  $theme.accent-ink: $theme.dark-accent-ink;
+  $theme.amber: $theme.dark-amber;
+  $theme.amber-soft: $theme.dark-amber-soft;
+  color-scheme: dark;
+}
