@@ -295,6 +295,51 @@ scopeSuite("rendered scopes — semantic-token fallbacks", () => {
     expectNeverScoped(tokens, "canvas", "entity.other.attribute-name.class.css");
   });
 
+  test("a runtime token used as a property name carries the runtime declaration scope", () => {
+    const source = [
+      '@use "./theme.cssx" as theme styles;',
+      ':root[data-theme="dark"] {',
+      "  $theme.canvas: none;",
+      "  $shadow: none;",
+      "}",
+      ".panel { color: $theme.canvas; }",
+    ].join("\n");
+    const tokens = tokenize(source);
+    const onLine = (line: number, text: string): ScopedToken[] =>
+      tokens.filter((token) => token.line === line && token.text === text);
+
+    // Property positions: the override name is a runtime declaration.
+    expect(onLine(3, "$theme").length).toBe(1);
+    expect(onLine(3, "canvas").length).toBe(1);
+    expectScoped(
+      tokens.filter((token) => token.line === 3),
+      "$theme",
+      "variable.other.declared.runtime.xessa",
+    );
+    expectScoped(
+      tokens.filter((token) => token.line === 3),
+      "canvas",
+      "variable.other.declared.runtime.xessa",
+    );
+    expectScoped(tokens, "$shadow", "variable.other.declared.runtime.xessa");
+
+    // The same reference in a value position stays a plain variable.
+    expect(onLine(6, "$theme").length).toBe(1);
+    expectNeverScoped(
+      tokens.filter((token) => token.line === 6),
+      "$theme",
+      "variable.other.declared.runtime.xessa",
+    );
+    expectNeverScoped(
+      tokens.filter((token) => token.line === 6),
+      "canvas",
+      "variable.other.declared.runtime.xessa",
+    );
+
+    // Common property names never pick up the runtime declaration scope.
+    expectNeverScoped(tokens, "color", "variable.other.declared.runtime.xessa");
+  });
+
   test("a $keyframes member carries the member and keyframe fallback scopes", () => {
     const tokens = tokenize(".a { animation: $keyframes.spin 1s; }");
     expectScoped(tokens, "$keyframes", "variable.other.xessa");

@@ -108,6 +108,25 @@ async function run(t) {
     "the media variant marker default is not the keyword purple",
   );
 
+  // ---- Runtime token property declarations carry the orange default. ----
+  // The grammar scopes `@runtime` names and `$token:` / `$ns.member:` property
+  // overrides as `variable.other.declared.runtime.xessa`; the manifest
+  // contributes `#D18616` for that scope so they separate from common
+  // property names. A user override still wins.
+  const runtimeRule = textMateRules.find(
+    (rule) =>
+      Array.isArray(rule.scope) && rule.scope.includes("variable.other.declared.runtime.xessa"),
+  );
+  t.ok(
+    runtimeRule !== undefined,
+    `no textMateRule for variable.other.declared.runtime.xessa (rules: ${JSON.stringify(textMateRules)})`,
+  );
+  t.equal(
+    runtimeRule?.settings?.foreground?.toUpperCase(),
+    "#D18616",
+    "the runtime token declaration default is not the orange",
+  );
+
   // ---- The setting inventory is the manifest's, not this file's. ----
   const section = manifest.contributes.configuration;
   t.ok(section, "the manifest contributes no configuration section");

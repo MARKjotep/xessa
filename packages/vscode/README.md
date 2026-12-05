@@ -56,9 +56,10 @@ available offline at `node_modules/@xessa/compiler/SPECIFICATION.md` and
 
 ## Token colors
 
-The extension classifies five kinds of Xessa token with VS Code's semantic-token API. Declaration
-sites (`@variables` / `@runtime` names and the left side of `--x:`) keep their property-name styling;
-references get the kind's colour — with no configuration needed:
+The extension classifies five kinds of Xessa token with VS Code's semantic-token API. References get
+the kind's colour — with no configuration needed. Compile-time declaration sites (`@variables` names
+and the left side of `--x:`) keep their property-name styling, while runtime token declaration sites
+get a dedicated orange default (see below):
 
 | Kind | Colours | Fallback scope | Default (2026 Dark) | Dark+ | Light+ |
 |---|---|---|---|---|---|
@@ -68,6 +69,7 @@ references get the kind's colour — with no configuration needed:
 | `customProperty` | `--var` references, including inside `var()` | `keyword.control` | `#C586C0` | `#C586C0` | `#AF00DB` |
 | `keyframe` | a resolved `$keyframes.<name>` member | `entity.name.function` | `#D2A8FF` | `#DCDCAA` | `#795E26` |
 | media variant | `@md`, `@xl+dark`, `@dark {` and `@media-types` captions | `keyword.control.media.xessa` | `#C586C0` | `#C586C0` | `#C586C0` |
+| runtime declaration | `@runtime` names and `$token:` / `$ns.member:` property overrides | `variable.other.declared.runtime.xessa` | `#D18616` | `#D18616` | `#D18616` |
 
 The first five rows are semantic token kinds mapped by `contributes.semanticTokenScopes`; the media
 variant row is the TextMate scope used by the grammar's variant rules (inline value variants, block
@@ -75,8 +77,14 @@ variant headers and `@media-types` captions), so it is painted even before analy
 scope lives in the `keyword.control` family, and the extension contributes the `@`-directive keyword
 colour (`#C586C0`) for it through `contributes.configurationDefaults`, so variant markers match the
 directives' purple while staying distinct from strings and from all five mapped kinds without any
-configuration. A user `editor.tokenColorCustomizations` entry for `keyword.control.media.xessa`
-overrides the contributed default.
+configuration. The last row is grammar-only in the same spirit: `@runtime` names and
+`$token:` / `$ns.member:` property overrides are scoped as
+`variable.other.declared.runtime.xessa`, and the extension contributes the orange `#D18616` default
+for that scope, so runtime token declarations separate from common property names without any
+configuration. Semantic spans still paint runtime token *references* (`runtimeVariable`), which is
+why a manual theme override such as `$theme.canvas: $theme.dark-canvas;` reads orange on the left
+and purple on the right. A user `editor.tokenColorCustomizations` entry for either scope overrides
+the contributed default.
 
 Keyframe semantic highlighting follows compiler visibility: local definitions and `@use … styles`
 imports are highlighted as resolved members; token-only imports are not.
@@ -157,6 +165,7 @@ does not handle that rename, so the orchestrator resolves the executable itself 
 | Parent `&` / combinators | `entity.other.attribute-name.parent-selector.css` / `keyword.operator.combinator.css` |
 | Property / value constant | `support.type.property-name.css` / `support.constant.property-value.css` |
 | `$var`, `$ns.member` | `variable.other.xessa`, member `variable.other.member.xessa` |
+| `$var:` / `$ns.member:` property name, `@runtime` name | `variable.other.declared.runtime.xessa` |
 | Number and unit | `constant.numeric.css` + `keyword.other.unit.css` |
 | `!important` | `keyword.other.important.css` |
 | Native at-rules | `keyword.control.at-rule.css` + `meta.at-rule.<name>.css` |

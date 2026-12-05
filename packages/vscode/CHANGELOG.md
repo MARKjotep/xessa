@@ -1,5 +1,13 @@
 # Changelog — Xessa for VS Code
 
+## 0.1.7 — 2026-12-05
+
+- Runtime token property declarations are colored orange: `@runtime` names and `$token:` /
+  `$ns.member:` property overrides carry `variable.other.declared.runtime.xessa`, and the extension
+  contributes `#D18616` for that scope through `configurationDefaults`, so they separate from common
+  property names. A user `editor.tokenColorCustomizations` rule still wins.
+- Local VSIX patch release; Marketplace publication remains a separate step.
+
 ## 0.1.6 — 2026-12-01
 
 - Highlight runtime token property declarations such as `$theme.canvas:` with variable scopes.

@@ -334,6 +334,15 @@ describe("VS Code manifest", () => {
       settings: { foreground: "#C586C0" },
     });
   });
+
+  test("contributes the orange default for runtime token declaration scopes", () => {
+    const defaults = manifest.contributes?.configurationDefaults;
+    const rules = defaults?.["editor.tokenColorCustomizations"]?.textMateRules ?? [];
+    expect(rules).toContainEqual({
+      scope: ["variable.other.declared.runtime.xessa"],
+      settings: { foreground: "#D18616" },
+    });
+  });
 });
 
 describe("language configuration", () => {

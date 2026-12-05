@@ -51,7 +51,12 @@
   property declaration and scopes its sigil/member with the existing variable colors. `:root`
   receives only the type-selector color scope. The
   targeted rendered-scope tests for both cases pass. A separate pre-existing rendered-scope test
-  remains among the reported extension-suite failures.
+  remains among the reported extension-suite failures. The extension is now `0.1.7`: runtime token
+  declaration sites (`@runtime` names, `$token:` / `$ns.member:` property overrides) carry
+  `variable.other.declared.runtime.xessa` and the manifest contributes the orange `#D18616` default
+  for that scope, so they separate from common property names; rendered-scope, manifest and
+  focused grammar tests pass (46 pass, 1 pre-existing failure), and the VSIX was repackaged as
+  `packages/vscode/xessaa-0.1.7.vsix`.
 - **Verification note:** V002 confirms the merge-order and generated local/sibling checks; broader
   edge-case syntax coverage remains partial.
 - **Next:** Release candidate versioning and local VSIX packaging; no registry or Marketplace publish

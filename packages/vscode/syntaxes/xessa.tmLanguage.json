@@ -283,16 +283,16 @@
           "name": "support.type.property-name.css"
         },
         "2": {
-          "name": "variable.other.xessa variable.other.namespace.xessa"
+          "name": "variable.other.xessa variable.other.namespace.xessa variable.other.declared.runtime.xessa"
         },
         "3": {
           "name": "punctuation.accessor.xessa"
         },
         "4": {
-          "name": "variable.other.member.xessa"
+          "name": "variable.other.member.xessa variable.other.declared.runtime.xessa"
         },
         "5": {
-          "name": "variable.other.xessa"
+          "name": "variable.other.xessa variable.other.declared.runtime.xessa"
         },
         "7": {
           "name": "punctuation.separator.key-value.css"

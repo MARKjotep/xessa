@@ -6,7 +6,7 @@ All notable changes to Xessa are documented here. The format follows
 
 ## [0.1.9] - 2026-12-01
 
-Patch candidate for `@xessa/compiler` and `@xessa/cli`; the VS Code extension moves to `0.1.6`.
+Patch candidate for `@xessa/compiler` and `@xessa/cli`; the VS Code extension moves to `0.1.7`.
 
 ### Compiler
 
@@ -19,6 +19,8 @@ Patch candidate for `@xessa/compiler` and `@xessa/cli`; the VS Code extension mo
 
 - Add portfolio examples for automatic and manual theme switching, including `$theme.canvas` reads.
 - Highlight runtime token property declarations and color `:root` with selector names.
+- Color runtime token property declarations orange (`@runtime` names and `$token:` / `$ns.member:`
+  overrides) through the contributed `variable.other.declared.runtime.xessa` default.
 
 ## [0.1.7] - 2026-11-29
 
