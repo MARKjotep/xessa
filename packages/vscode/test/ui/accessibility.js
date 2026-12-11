@@ -1,11 +1,8 @@
 /**
  * U6 accessibility — the six properties the plan asks for, each measured:
  *
- *   1. keyboard / palette reachability (the extension contributes no chord, so
- *      the Command Palette is the only discovery surface — and every entry in
- *      it must resolve);
- *   2. keybinding conflicts (zero declarations ⇒ zero collisions, by
- *      construction, because no public API exposes the whole keymap);
+ *   1. keyboard / palette reachability (every palette entry must resolve);
+ *   2. shortcut scope (the comment chord applies only to focused Xessa editors);
  *   3. roles and labels in the captured accessibility tree (`.ai/reports/logs/
  *      ui-screens/ax-tree.json` from U3) plus the output channel's rendered
  *      record from the same capture run;
@@ -35,7 +32,7 @@ const CAPTURE_DIR = path.join(REPO_ROOT, ".ai", "reports", "logs", "ui-screens")
 const AX_TREE = path.join(CAPTURE_DIR, "ax-tree.json");
 const CAPTURE_MANIFEST = path.join(CAPTURE_DIR, "manifest.json");
 
-/** The six contributed commands, ids only (titles are `commands-matrix.js`'s job). */
+/** The contributed commands, ids only (titles are `commands-matrix.js`'s job). */
 const COMMAND_IDS = [
   "xessa.compileFile",
   "xessa.buildProject",
@@ -43,6 +40,7 @@ const COMMAND_IDS = [
   "xessa.openGeneratedCss",
   "xessa.openClassMap",
   "xessa.checkProject",
+  "xessa.toggleComment",
 ];
 
 /**
@@ -61,6 +59,7 @@ const EXPECTED_CONTRIBUTIONS = [
   "configuration",
   "configurationDefaults",
   "grammars",
+  "keybindings",
   "languages",
   "semanticTokenScopes",
 ];
@@ -141,7 +140,7 @@ async function findExtension() {
 /**
  * Item 1 + 2 — keyboard/palette reachability and the keybinding-conflict check.
  *
- * The accessibility property is not "the palette lists six entries" (that is
+ * The accessibility property is not "the palette lists seven entries" (that is
  * `commands-matrix.js`); it is "a keyboard-only user can reach every feature
  * and nothing this extension declares can shadow a core chord".
  */
@@ -165,20 +164,22 @@ async function keyboardReachability(t, manifest) {
     t.equal(entry.category, "Xessa", `${id} would be announced without the "Xessa" grouping`);
     t.equal(titles.has(entry.title), false, `two palette entries share the title ${entry.title}`);
     titles.add(entry.title);
-    // An enablement condition would make a palette entry silently dead in some
-    // workspace states, which is a keyboard dead-end. None is declared.
-    t.equal(entry.enablement, undefined, `${id} carries an enablement condition`);
+    // Only the Xessa-specific editor command should be unavailable in other languages.
+    t.equal(
+      entry.enablement,
+      id === "xessa.toggleComment" ? "editorLangId == xessa" : undefined,
+      `${id} carries an enablement condition`,
+    );
   }
   t.equal(titles.size, COMMAND_IDS.length, "palette titles are not unique");
 
-  // No keybindings, therefore no conflict is possible: a chord this extension
-  // never declares cannot shadow a core binding. `vscode` exposes no API to
-  // enumerate the platform keymap, so "zero declarations" is the strongest
-  // honest form of the check (recorded in CSSX-U6.md).
+  const bindings = manifest.contributes.keybindings;
+  t.equal(bindings.length, 1, "an unrelated global keybinding appeared");
+  t.equal(bindings[0].command, "xessa.toggleComment", "unexpected keybinding target");
   t.equal(
-    manifest.contributes.keybindings,
-    undefined,
-    "a keybinding contribution appeared — re-check collisions against the core chords",
+    bindings[0].when,
+    "editorTextFocus && editorLangId == xessa",
+    "shortcut must not shadow unrelated editors",
   );
   const contributed = Object.keys(manifest.contributes).sort();
   t.deepEqual(
@@ -517,7 +518,7 @@ async function run(t) {
   const treeNote = tree.available ? `${tree.nodes} AX nodes` : "AX tree unavailable";
   const channelNote = channel ? "output channel readable" : "output channel record unavailable";
   return (
-    `6 a11y properties: palette (6 commands, 0 chords), ${treeNote}, hover (${hoverShapes} shapes), ` +
+    `6 a11y properties: palette (7 commands, 1 Xessa-only shortcut), ${treeNote}, hover (${hoverShapes} shapes), ` +
     `severity (${severity.histogram}), icons light+dark, ${channelNote}`
   );
 }

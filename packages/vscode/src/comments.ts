@@ -29,7 +29,7 @@ function bracesInLine(text: string): Braces {
   let index = 0;
   while (index < text.length) {
     const char = text[index];
-    if (char === "\"" || char === "'") {
+    if (char === '"' || char === "'") {
       index = skipString(text, index);
       continue;
     }
@@ -101,17 +101,19 @@ function commentLine(line: string, eol: string, splitClosingBrace: boolean): str
  * a closing block brace, move the brace to its own line so `//` does not hide
  * the group or selector's closing delimiter from the compiler.
  */
-export async function toggleXessaComment(editor: vscode.TextEditor): Promise<void> {
+export function toggleXessaComment(editor: vscode.TextEditor, edit: vscode.TextEditorEdit): void {
   const document = editor.document;
+  if (document.languageId !== "xessa") return;
   const selection = editor.selection;
-  let firstLine = selection.start.line;
+  const firstLine = selection.start.line;
   let lastLine = selection.end.line;
   if (!selection.isEmpty && selection.end.character === 0 && lastLine > firstLine) {
     lastLine -= 1;
   }
 
-  const lines = Array.from({ length: lastLine - firstLine + 1 }, (_, index) =>
-    document.lineAt(firstLine + index).text,
+  const lines = Array.from(
+    { length: lastLine - firstLine + 1 },
+    (_, index) => document.lineAt(firstLine + index).text,
   );
   const uncomment = lines.length > 0 && lines.every(lineIsCommented);
   const selectedBraceCounts = lines.reduce(
@@ -126,16 +128,14 @@ export async function toggleXessaComment(editor: vscode.TextEditor): Promise<voi
   const balancedSelection = selectedBraceCounts.opens === selectedBraceCounts.closes;
   const eol = document.eol === vscode.EndOfLine.CRLF ? "\r\n" : "\n";
 
-  await editor.edit((edit) => {
-    lines.forEach((line, index) => {
-      const lineNumber = firstLine + index;
-      const range = document.lineAt(lineNumber).range;
-      const updated = uncomment
-        ? uncommentLine(line)
-        : lineIsCommented(line)
-          ? line
-          : commentLine(line, eol, !balancedSelection);
-      if (updated !== line) edit.replace(range, updated);
-    });
+  lines.forEach((line, index) => {
+    const lineNumber = firstLine + index;
+    const range = document.lineAt(lineNumber).range;
+    const updated = uncomment
+      ? uncommentLine(line)
+      : lineIsCommented(line)
+        ? line
+        : commentLine(line, eol, !balancedSelection);
+    if (updated !== line) edit.replace(range, updated);
   });
 }

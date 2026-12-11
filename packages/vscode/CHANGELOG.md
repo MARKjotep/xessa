@@ -1,5 +1,12 @@
 # Changelog — Xessa for VS Code
 
+## 0.1.8 — 2026-12-12
+
+- CSSX declarations keep their normal highlighting when a quoted value or an inline block comment
+  contains braces. Nested selectors still receive selector highlighting.
+- Toggle Line Comment completes its edit before the command returns and only applies to CSSX
+  editors. Other languages keep their normal comment shortcut.
+
 ## 0.1.7 — 2026-12-05
 
 - Runtime token property declarations are colored orange: `@runtime` names and `$token:` /

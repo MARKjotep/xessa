@@ -27,7 +27,7 @@ const { mkdir } = require("node:fs/promises");
 const vscode = require("vscode");
 const host = require("./host.js");
 
-/** The six contributed commands, title and category as the palette renders them. */
+/** The contributed commands, title and category as the palette renders them. */
 const PALETTE = [
   { id: "xessa.compileFile", title: "Compile File" },
   { id: "xessa.buildProject", title: "Build Project" },
@@ -35,6 +35,7 @@ const PALETTE = [
   { id: "xessa.openGeneratedCss", title: "Open Generated CSS" },
   { id: "xessa.openClassMap", title: "Open Class Map" },
   { id: "xessa.checkProject", title: "Check Project" },
+  { id: "xessa.toggleComment", title: "Toggle Line Comment" },
 ];
 
 const ENTRY = '@setup { prefix: "app"; map-types: true; }\n.button { color: red; }\n';
@@ -68,7 +69,7 @@ async function run(t) {
 
   // ---- Palette presence: the manifest is the palette's source of truth. ----
   const contributed = manifest.contributes.commands;
-  t.equal(contributed.length, 6, "the manifest must contribute exactly six commands");
+  t.equal(contributed.length, PALETTE.length, "the manifest must match the tested command surface");
   for (const expected of PALETTE) {
     const entry = contributed.find((candidate) => candidate.command === expected.id);
     t.ok(entry, `palette entry missing for ${expected.id}`);
@@ -76,8 +77,19 @@ async function run(t) {
     t.equal(entry.category, "Xessa", `${expected.id} palette category (renders "Xessa: …")`);
     t.ok(entry.title !== "", `${expected.id} would show without a label in the Command Palette`);
   }
-  // The design contributes no keybindings and no menus: palette-only discovery.
-  t.equal(manifest.contributes.keybindings, undefined, "unexpected keybinding contribution");
+  // The keybinding is limited to Xessa; other editors keep their existing shortcuts.
+  t.deepEqual(
+    manifest.contributes.keybindings,
+    [
+      {
+        command: "xessa.toggleComment",
+        key: "ctrl+/",
+        mac: "cmd+/",
+        when: "editorTextFocus && editorLangId == xessa",
+      },
+    ],
+    "the Xessa comment shortcut must stay editor-scoped",
+  );
   t.equal(manifest.contributes.menus, undefined, "unexpected menu contribution");
   const activation = manifest.activationEvents ?? [];
   t.ok(activation.includes("onLanguage:xessa"), "activation is not scoped to the xessa language");
@@ -102,6 +114,19 @@ async function run(t) {
     // ---- Trusted run, `.cssx` active: Compile File. ----
     const { editor, document } = await host.openDocument(workspace.uri("entry.cssx"));
     t.ok(editor, "entry document did not open");
+    // Invoking the command must have finished the edit by the time its promise
+    // resolves. A selection ending at column 0 excludes the next line.
+    editor.selection = new vscode.Selection(0, 0, 1, 0);
+    await vscode.commands.executeCommand("xessa.toggleComment");
+    t.equal(
+      document.getText(),
+      `// ${ENTRY}`,
+      "comment changed more than the selected source line",
+    );
+    editor.selection = new vscode.Selection(0, 0, 1, 0);
+    await vscode.commands.executeCommand("xessa.toggleComment");
+    t.equal(document.getText(), ENTRY, "uncomment did not round-trip the original source");
+
     await vscode.commands.executeCommand("xessa.compileFile");
     t.ok(await appears(workspace, "entry.css"), "Compile File wrote no CSS");
     t.ok(await appears(workspace, "entry.map.js"), "Compile File wrote no class map");
@@ -250,6 +275,9 @@ async function run(t) {
       `Open Generated CSS opened ${openedCss.document.uri.fsPath}`,
     );
     t.equal(openedCss.document.languageId, "css", "the generated CSS did not open as CSS");
+    const beforeForeignToggle = openedCss.document.getText();
+    await vscode.commands.executeCommand("xessa.toggleComment");
+    t.equal(openedCss.document.getText(), beforeForeignToggle, "Xessa edited a regular CSS file");
     await host.openDocument(workspace.uri("entry.cssx"));
     await vscode.commands.executeCommand("xessa.openClassMap");
     const openedMap = vscode.window.activeTextEditor;
@@ -346,7 +374,7 @@ async function run(t) {
       "no .cssx files under the guest workspace folder; the folder-based probe reason is stale",
     );
 
-    return "palette + trusted/no-editor/error/artifact-absent cells for 6 commands";
+    return "palette + trusted/no-editor/error/artifact-absent cells for 7 commands";
   } finally {
     await closeEditors();
     await workspace.dispose();

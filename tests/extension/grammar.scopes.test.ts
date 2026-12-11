@@ -165,6 +165,16 @@ scopeSuite("rendered scopes — synthetic coverage", () => {
     expectScoped(tokens, "// @xl", "comment.line.double-slash.xessa");
   });
 
+  test("quoted and commented braces do not turn declarations into nested selectors", () => {
+    const tokens = tokenize(
+      `.a { content: before "{" '}' after; color: /* { */ red; button:hover { color: blue; } }`,
+    );
+    expectScoped(tokens, "content", "support.type.property-name.css");
+    expectScoped(tokens, "color", "support.type.property-name.css");
+    expectScoped(tokens, "button", "entity.name.tag.css");
+    expectScoped(tokens, ":hover", "entity.other.attribute-name.pseudo-class.css");
+  });
+
   test("unterminated constructs fall through without hanging", () => {
     const tokens = tokenize(".a { color: red; .b { padding: 1px");
     expect(tokens.length).toBeGreaterThan(0);

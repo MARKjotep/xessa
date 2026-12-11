@@ -3,16 +3,14 @@
 This page records what `bun run release:check` validates, how to publish, and the remaining manual
 steps for the package owners.
 
-**Current status (2026-12-01):** The last repo-recorded owner confirmation was `@xessa/compiler` and
-`@xessa/cli` `0.1.5`; the CLI pinned `@xessa/compiler@0.1.5`. Patch `0.1.9` for both npm packages
-and extension `0.1.6` are prepared in this working tree, with publication pending. The patch adds
-manual light/dark theme selection through `[data-theme]`, selector-local runtime properties, and
-related compiler and editor highlighting fixes, alongside the prior `@use`, group and comment work.
-The repository root stays private at `0.1.1` and is not published. The previous full release gate
-passed before the manual-theme changes: 1,463 tests passed, 2 opt-in soak tests skipped, and all 96
-browser tests passed. The VS Code host ran all 15 scenarios (1,006 assertions). The current
-candidate still needs its release gate. The extension is not yet on the Marketplace; the local VSIX is
-`xessaa-0.1.6.vsix` under publisher `xessa`, Marketplace name `xessaa`, and display name `Xessa CSS`.
+**Current candidates:** `@xessa/cli@0.1.10` and VS Code extension `xessa.xessaa@0.1.8`.
+The compiler remains on the already-published `@xessa/compiler@0.1.9`; its current source and
+compiled output match the published compiler. The CLI adds the local editor schema. The VSIX
+contains the grammar and comment-command fixes. The repository root stays private and unpublished.
+
+After the release gate passes, publish only the reviewed `xessa-cli-0.1.10.tgz` to npm. The
+extension is a separate `xessaa-0.1.8.vsix` for VS Code Marketplace or manual installation. No
+compiler publish is needed. Never republish either existing version.
 
 Source files use the `.cssx` extension; the language ID, packages, CLI command and diagnostics stay
 Xessa ([ADR-0013](decisions/ADR-0013-cssx-file-extension.md)).
@@ -29,11 +27,11 @@ It runs, in order:
 2. `bun run test:browser` — Playwright computed-style gate (Chromium required; Firefox/WebKit when
    installed).
 3. `bun run --cwd packages/compiler build` and `bun run --cwd packages/cli build` — emit `dist`.
-4. Package metadata assertion: compiler/CLI/extension names, versions (`0.1.9`, `0.1.9`, `0.1.6`),
+4. Package metadata assertion: compiler/CLI/extension names, versions (`0.1.9`, `0.1.10`, `0.1.8`),
    licences, entry points, the CLI's exact `@xessa/compiler` dependency pin, extension icon and the
    `xessa` language contribution with `.cssx` files.
 5. `npm pack --dry-run --json --workspace @xessa/compiler` and `@xessa/cli` — assert the tarballs
-   contain `package.json`, `README.md`, `LICENSE` and `dist/**`. The compiler tarball must also
+   contain `package.json`, `README.md`, `LICENSE` and `dist/**`; the CLI must also include its config schema. The compiler tarball must also
    contain `SPECIFICATION.md` and the `docs/` tree (including `docs/decisions/`), generated from the
    repository at pack time by `scripts/sync-package-docs.mjs`.
 6. Build all ten examples through the CLI (`basic`, `responsive`, `variables`, `jsx`,
@@ -108,9 +106,9 @@ future `0.1.3` docs patch — **do not republish 0.1.2**.
 | Artifact | Value |
 |---|---|
 | Repository root | private workspace package `xessa`, `0.1.1` (not published; npm rejected the unscoped name as too similar) |
-| `@xessa/compiler` | `0.1.5` latest published (owner-confirmed) |
-| `@xessa/cli` | `0.1.5` latest published (owner-confirmed), pins `@xessa/compiler@0.1.5` |
-| VS Code extension | marketplace `name: xessaa`, `version: 0.1.3` (local VSIX only, not on the Marketplace), publisher `xessa`, `icon: media/icon.png`, language `xessa` with `.cssx` |
+| `@xessa/compiler` | `0.1.9` latest published; no compiler changes for this candidate |
+| `@xessa/cli` | `0.1.10` candidate, pins published `@xessa/compiler@0.1.9` |
+| VS Code extension | marketplace `name: xessaa`, `version: 0.1.8` candidate (`0.1.7` is live), publisher `xessa`, `icon: media/icon.png`, language `xessa` with `.cssx` |
 | Language service | `@xessa/language-service` `0.1.0`, `private: true` (internal editor service, not an npm artifact) |
 | Diagnostics | `XESSA####` (unchanged) |
 

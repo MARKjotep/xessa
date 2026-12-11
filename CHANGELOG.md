@@ -4,9 +4,12 @@ All notable changes to Xessa are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/). Pre-1.0 syntax changes are called out explicitly.
 
-## [Unreleased]
+## CLI 0.1.10 and VS Code extension 0.1.8 (prepared)
 
 - Ship a JSON Schema in `@xessa/cli` for `xessa.config.json` key and value suggestions.
+- Retain the published `@xessa/compiler@0.1.9`; the CLI still pins this exact version.
+- Fix VS Code highlighting for braces in quoted CSS and cover the Xessa line-comment command in the
+  live extension-host and activation tests.
 
 ## [0.1.9] - 2026-12-01
 

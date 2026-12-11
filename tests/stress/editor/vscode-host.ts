@@ -209,6 +209,7 @@ export function createFakeVscodeHost(): FakeVscodeHost {
 
   const commands = {
     registerCommand: register("commands.registerCommand"),
+    registerTextEditorCommand: register("commands.registerTextEditorCommand"),
     executeCommand: async () => undefined,
     getCommands: async () => [],
   };

@@ -1,6 +1,6 @@
 {
   "name": "@xessa/cli",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "description": "Xessa command line interface: build, check, watch, format and clean.",
   "type": "module",
   "license": "MIT",
