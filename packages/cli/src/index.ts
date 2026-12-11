@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * `xessa` entry point.
+ * `@xessa/cli` entry point.
  *
  * The CLI is a thin, dependency-free shell around the public compiler API. It
  * resolves project configuration, plans and compiles entries, writes artifacts

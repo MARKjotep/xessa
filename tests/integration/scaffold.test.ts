@@ -18,9 +18,9 @@ async function readManifest(path: string): Promise<PackageManifest> {
 }
 
 describe("workspace scaffold", () => {
-  test("root package is the private xessa-workspace ESM workspace", async () => {
+  test("root package is the private xessa ESM workspace", async () => {
     const pkg = await readManifest("package.json");
-    expect(pkg.name).toBe("xessa-workspace");
+    expect(pkg.name).toBe("xessa");
     expect(pkg.private).toBe(true);
     expect(pkg.bin).toBeUndefined();
     expect(pkg.type).toBe("module");
@@ -33,9 +33,9 @@ describe("workspace scaffold", () => {
     expect(pkg.dependencies ?? {}).toEqual({});
   });
 
-  test("xessa exposes the built Node-compatible xessa bin", async () => {
+  test("@xessa/cli exposes the built Node-compatible xessa bin", async () => {
     const pkg = await readManifest("packages/cli/package.json");
-    expect(pkg.name).toBe("xessa");
+    expect(pkg.name).toBe("@xessa/cli");
     expect(pkg.bin).toEqual({ xessa: "./dist/index.js" });
     expect(pkg.bin?.xessa).toBe(pkg.main);
   });

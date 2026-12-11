@@ -21,16 +21,20 @@ specification disagree, the specification wins. CLI command reference:
 ### 1.1 Install
 
 Xessa requires Node.js ≥ 20 or Bun. The compiler is pure ESM with no runtime dependencies.
-Install the CLI once the unscoped release is available on npm:
+`@xessa/compiler` and `@xessa/cli` **0.1.2** are live on npm (published 2026-11-27) — see
+[release.md](release.md). Install the current release with:
 
 ```sh
-npm install -D xessa
-# or
-bun add -d xessa
+bun add @xessa/compiler        # programmatic compiler API
+bun add -d @xessa/cli          # xessa build/check/watch/clean/format
 ```
 
-Run `npx xessa` with Node or `bunx xessa` with Bun. Both use the same built entry. The CLI
-installs `@xessa/compiler` automatically; install the latter directly only to use its API.
+The packaged `bin` points at the built `dist/index.js`, so with Bun `bunx xessa` runs directly. With
+Node, use the same built entry: `node node_modules/@xessa/cli/dist/index.js` (or `npx @xessa/cli` in
+an installed project). The unscoped `xessa` package is not published; install `@xessa/cli` for the
+local `xessa` bin, or use `npx @xessa/cli`. The source entry
+carries the `#!/usr/bin/env node` shebang, so a plain `bin` symlink also runs on a Node-only machine,
+and Bun executes the same file.
 
 To build from a source checkout instead:
 
@@ -1050,7 +1054,7 @@ the CLI for the active document. In workspace settings:
 ```json
 {
   "code-runner.executorMap": {
-    "xessa": "npx xessa build \"$fullFileName\""
+    "xessa": "npx @xessa/cli build \"$fullFileName\""
   },
   "code-runner.runInTerminal": true,
   "code-runner.saveAllFilesBeforeRun": true
@@ -1062,7 +1066,8 @@ the CLI for the active document. In workspace settings:
 - Keep the quotes around `"$fullFileName"`: Code Runner substitutes the raw path, and workspace paths
   may contain shell-significant characters such as `$`. Without quotes the path is re-expanded by the
   shell and the file is not found.
-- `npx xessa …` runs the CLI. Without a
+- `npx @xessa/cli …` always resolves the CLI package; the unscoped `xessa` package is not published.
+  Install `@xessa/cli` first so its local `xessa` bin is available. Without a
   registry install, use a global link (`cd packages/cli && bun link` or `npm link`, then
   `"xessa": "xessa build \"$fullFileName\""`) or the absolute built entry:
 

@@ -1,5 +1,5 @@
 {
-  "name": "xessa",
+  "name": "@xessa/cli",
   "version": "0.1.9",
   "description": "Xessa command line interface: build, check, watch, format and clean.",
   "type": "module",

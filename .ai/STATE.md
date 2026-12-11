@@ -1,19 +1,5 @@
 # Execution state
 
-
-## Unscoped CLI publication handoff — 2026-12-11
-
-- The CLI package is now `xessa@0.1.9`; the workspace root remains private as `xessa-workspace`.
-  The compiler dependency remains the already-published `@xessa/compiler@0.1.9`.
-- Tested local archive: `dist/release/xessa-0.1.9.tgz`; SHA-256
-  `e109bdb3991e14cbfa8131608f675aa56f7419b8e4d460cee6413d62e10c936b`.
-- Clean npm and Bun installs, `xessa check` and CSS/class-map builds passed; all ten examples and
-  108 browser tests passed. Typecheck and lint passed. The full suite had 1,470 passes, three
-  skips and four VS Code test failures reproduced on the unchanged baseline. The VS Code package
-  is not part of this release.
-- npm's dry run passed; no upload was attempted. The owner publishes manually. The registry
-  has not yet accepted the unscoped name, and the repo records a past name-similarity rejection.
-
 - **Current objective:** Complete VS Code IntelliSense for package and tsconfig path imports in
   `@use`, including automatic closing quote/semicolon placement and excluding the current file
   from relative path suggestions.

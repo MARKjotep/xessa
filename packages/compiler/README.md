@@ -24,7 +24,7 @@ Xessa name.
 | Configuration keys and precedence                           | [`docs/configuration.md`](https://github.com/MARKjotep/xessa/blob/main/docs/configuration.md)                    |
 | Compatibility and known limitations                         | [`docs/compatibility.md`](https://github.com/MARKjotep/xessa/blob/main/docs/compatibility.md), [`docs/known-limitations.md`](https://github.com/MARKjotep/xessa/blob/main/docs/known-limitations.md) |
 | Practical usage guide                                       | [`docs/usage.md`](https://github.com/MARKjotep/xessa/blob/main/docs/usage.md)                                     |
-| CLI commands, flags and project workflows                   | [`xessa`](https://github.com/MARKjotep/xessa/blob/main/packages/cli/README.md)                               |
+| CLI commands, flags and project workflows                   | [`@xessa/cli`](https://github.com/MARKjotep/xessa/blob/main/packages/cli/README.md)                               |
 | Editor integration (registration, completions, settings)    | [`xessa` for VS Code](https://github.com/MARKjotep/xessa/blob/main/packages/vscode/README.md)                     |
 
 The published tarball ships `SPECIFICATION.md` and `docs/`; read them from

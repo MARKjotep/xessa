@@ -11,10 +11,16 @@ runtime**, no framework dependency and no editor requirement: `@xessa/compiler` 
 with zero runtime dependencies, the `xessa` CLI drives it from Node or Bun, and the VS Code extension
 is an interface to the same compiler.
 
-Xessa is at **v0.1**. The unscoped CLI release is `xessa@0.1.9`; see
-[release status](docs/release.md). Read the [compatibility notes](docs/compatibility.md),
-[known limitations](docs/known-limitations.md) and [language specification](SPECIFICATION.md)
-before adopting it. Architecture decisions are recorded in [`docs/decisions/`](docs/decisions/).
+Xessa is at **v0.1** — implementation complete. **`0.1.5` is the latest published npm version** for
+`@xessa/compiler` and `@xessa/cli` (owner-confirmed); the working tree prepares patch `0.1.9` — see
+[docs/release.md](docs/release.md). Compiler, CLI and extension builds passed and the `0.1.6` VSIX
+is packaged locally; the full release gate is still pending. The extension is **not on the
+Marketplace**: its Marketplace name is `xessaa` and display name is `Xessa CSS`. It is an
+MVP with a deliberately small, honest
+feature set — read [compatibility](docs/compatibility.md) and
+[known limitations](docs/known-limitations.md) before adopting it. The normative language definition
+is [SPECIFICATION.md](SPECIFICATION.md); architecture decisions are recorded in
+[`docs/decisions/`](docs/decisions/).
 
 Source files use the `.cssx` extension; the language ID, packages, CLI command and `XESSA####`
 diagnostics keep the Xessa name ([ADR-0013](docs/decisions/ADR-0013-cssx-file-extension.md)).
@@ -35,8 +41,11 @@ The published [`@xessa/compiler`](https://www.npmjs.com/package/@xessa/compiler)
 users have the language contract offline at `node_modules/@xessa/compiler/`. GitHub remains
 canonical.
 
-The CLI package is `xessa`; it installs `@xessa/compiler` automatically. Existing installs of
-`@xessa/cli` are unaffected. The repository root is private. The VS Code extension ships separately.
+**npm package name:** npm rejected the unscoped `xessa` name as too similar to an existing package,
+so the repository root is private and is not published. The CLI is
+[`@xessa/cli`](https://www.npmjs.com/package/@xessa/cli), the compiler is
+[`@xessa/compiler`](https://www.npmjs.com/package/@xessa/compiler), and the VS Code extension is
+`xessa` on the Marketplace (publication deferred).
 
 ## Canonical example
 
@@ -97,21 +106,22 @@ tour, CLI/editor reference and theming recipes, read the **[full usage guide](do
 
 ## Install
 
-After the unscoped release is approved on npm, install or run the CLI:
+`@xessa/compiler` and `@xessa/cli` **0.1.2** are live on npm (published 2026-11-27) — see
+[docs/release.md](docs/release.md). Install the current release with:
 
 ```sh
-npm install -D xessa
-# or
-bun add -d xessa
-npx xessa build
-# or
-bunx xessa build
+bun add @xessa/compiler        # programmatic compiler API
+bun add -d @xessa/cli          # the xessa CLI (build, check, watch, clean)
+# or with npm
+npm install @xessa/compiler
+npm install --save-dev @xessa/cli
 ```
 
-Node.js ≥ 20 or Bun is required. The CLI installs its compiler dependency automatically;
-install `@xessa/compiler` directly only if you use the programmatic compiler API.
-To migrate an existing project, remove `@xessa/cli` before installing `xessa`; both expose the
-same command.
+Requires Node.js ≥ 20 or Bun. The compiler is ESM and has no runtime dependencies; the CLI is ESM,
+ships built `dist` output, and its `bin` entry points at `dist/index.js` — run `bunx xessa` with Bun,
+or `npx @xessa/cli` (or `node node_modules/@xessa/cli/dist/index.js`) with Node. The unscoped `xessa`
+package is unavailable; use `npx @xessa/cli`, or install `@xessa/cli` first so the local `xessa` bin
+is available (`bunx xessa`).
 
 The VS Code extension is **not published to the Marketplace yet**; the `0.1.6` VSIX is ready, but
 Marketplace authentication needs to be refreshed for publisher `xessa`. Build the local VSIX from
