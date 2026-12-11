@@ -4,6 +4,10 @@ All notable changes to Xessa are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/). Pre-1.0 syntax changes are called out explicitly.
 
+## [Unreleased]
+
+- Ship a JSON Schema in `@xessa/cli` for `xessa.config.json` key and value suggestions.
+
 ## [0.1.9] - 2026-12-01
 
 Patch candidate for `@xessa/compiler` and `@xessa/cli`; the VS Code extension moves to `0.1.7`.

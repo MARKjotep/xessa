@@ -1,3 +1,6 @@
+# Local planning, tasks and verification receipts
+/.ai/
+
 # Dependencies
 node_modules/
 

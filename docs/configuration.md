@@ -200,7 +200,7 @@ full example below shows every key:
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `$schema` | string | — | Accepted and ignored, so editors can validate the document. |
+| `$schema` | string | — | Editor-only schema reference; Xessa does not resolve it at runtime. |
 | `include` | string[] | `["**/*.cssx"]` | Entry globs. Omit it for the default. An explicitly empty list exits 2, and so do globs that match no `.cssx` file (a configuration error, not an empty build). Optional for single-file mode. |
 | `exclude` | string[] | `[]` | Glob patterns and directory names removed from discovery. `node_modules` and `.git` are never walked. Imported modules normally self-declare with `@setup { module: true; }` instead of being listed here. |
 | `output.cssDir` | string | source directory | Project CSS directory, relative to the workspace root. Mirrors the source path (see §4). |
@@ -220,6 +220,17 @@ full example below shows every key:
 | `media` | object | `{}` | Alias overrides merged after built-ins and before file `@media-types`. |
 | `compiler.strict` | boolean | `true` | Reject unknown configuration keys (exit 2). `"strict": false` keeps the warning path. |
 | `compiler.mediaGrouping` | `"merge"` \| `"safe"` \| `"none"` | `"safe"` | Grouping of conditional runs. `safe` merges adjacent compatible runs; `merge` is the opt-in disjoint-family optimizer ([ADR-0024](decisions/ADR-0024-media-merge-grouping.md)); `none` emits as authored. |
+
+### Editor IntelliSense
+
+Once a version of `@xessa/cli` that includes the schema is installed, add
+`"$schema": "./node_modules/@xessa/cli/xessa.config.schema.json"` to an existing
+`xessa.config.json`. This enables key and value suggestions and type checks in VS Code and other
+JSON Schema-aware editors, without needing a network connection. For a nested config, adjust the
+relative path from that file to the installed package.
+
+The schema does not run the compiler, check that globs match files, or report the CLI's non-strict
+warnings for unknown keys. Use `xessa check` for project validation.
 
 ### Kebab-case ↔ camelCase mapping
 

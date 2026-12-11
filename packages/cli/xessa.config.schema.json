@@ -1,0 +1,197 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Xessa project configuration",
+  "description": "Defaults and entry discovery for the Xessa CSSX CLI.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Editor-only reference to the schema. The CLI does not resolve or fetch it."
+    },
+    "include": {
+      "type": "array",
+      "description": "Entry globs relative to the workspace. Project builds need at least one matched .cssx entry.",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "default": ["**/*.cssx"]
+    },
+    "exclude": {
+      "type": "array",
+      "description": "Glob patterns or directory names excluded during entry discovery.",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "default": []
+    },
+    "output": {
+      "type": "object",
+      "description": "Project defaults for CSS and class-map output. A file may override them with @setup.",
+      "properties": {
+        "cssDir": {
+          "type": "string",
+          "description": "Where to write CSS, relative to the project root. Defaults to beside the source."
+        },
+        "cssName": {
+          "type": "string",
+          "description": "CSS output basename; defaults to <stem>.css."
+        },
+        "mapDir": {
+          "type": "string",
+          "description": "Where to write the JavaScript class map, relative to the project root. Defaults to beside the source."
+        },
+        "mapName": {
+          "type": "string",
+          "description": "JavaScript class-map basename; defaults to <stem>.map.js."
+        },
+        "emitCss": {
+          "type": "boolean",
+          "description": "Emit compiled CSS.",
+          "default": true
+        },
+        "emitMap": {
+          "type": "boolean",
+          "description": "Emit a JavaScript class map.",
+          "default": true
+        },
+        "mapTypes": {
+          "type": "boolean",
+          "description": "Emit a .d.ts declaration beside the JavaScript class map.",
+          "default": false
+        },
+        "emitTypes": {
+          "type": "boolean",
+          "description": "Legacy alias for mapTypes. mapTypes wins when both are set.",
+          "default": false,
+          "deprecationMessage": "Use mapTypes instead."
+        },
+        "sourceMap": {
+          "type": "boolean",
+          "description": "Emit source maps.",
+          "default": false
+        },
+        "minify": {
+          "type": "boolean",
+          "description": "Compact compiled CSS output.",
+          "default": true
+        },
+        "mapInherit": {
+          "type": "boolean",
+          "description": "Include class bindings from merged modules in the importing map.",
+          "default": true
+        },
+        "importCss": {
+          "type": "boolean",
+          "description": "Insert a side-effect stylesheet import in the JavaScript class map.",
+          "default": false
+        }
+      }
+    },
+    "classes": {
+      "type": "object",
+      "description": "Generated class naming. The prefix belongs here, not under output.",
+      "properties": {
+        "strategy": {
+          "type": "string",
+          "description": "Prefix generated class names or leave them unchanged.",
+          "enum": ["prefix", "none"],
+          "default": "prefix"
+        },
+        "prefix": {
+          "type": "string",
+          "description": "Prefix used when the class strategy is prefix.",
+          "default": ""
+        }
+      }
+    },
+    "media": {
+      "type": "object",
+      "description": "Custom media aliases, merged after the built-ins.",
+      "propertyNames": {
+        "pattern": "\\S"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "examples": [
+        {
+          "md": "(min-width: 48rem)"
+        }
+      ]
+    },
+    "compiler": {
+      "type": "object",
+      "description": "Compiler validation and media grouping.",
+      "properties": {
+        "strict": {
+          "type": "boolean",
+          "description": "Reject unknown config keys. When false, the CLI ignores them and warns; known keys still require valid values.",
+          "default": true
+        },
+        "mediaGrouping": {
+          "type": "string",
+          "description": "Control grouping of conditional CSS. safe merges adjacent compatible runs, none preserves order, and merge additionally optimizes runs when safe to move.",
+          "enum": ["safe", "none", "merge"],
+          "default": "safe"
+        }
+      }
+    }
+  },
+  "if": {
+    "required": ["compiler"],
+    "properties": {
+      "compiler": {
+        "type": "object",
+        "required": ["strict"],
+        "properties": {
+          "strict": {
+            "const": false
+          }
+        }
+      }
+    }
+  },
+  "else": {
+    "additionalProperties": false,
+    "properties": {
+      "$schema": true,
+      "include": true,
+      "exclude": true,
+      "output": {
+        "additionalProperties": false,
+        "properties": {
+          "cssDir": true,
+          "cssName": true,
+          "mapDir": true,
+          "mapName": true,
+          "emitCss": true,
+          "emitMap": true,
+          "mapTypes": true,
+          "emitTypes": true,
+          "sourceMap": true,
+          "minify": true,
+          "mapInherit": true,
+          "importCss": true
+        }
+      },
+      "classes": {
+        "additionalProperties": false,
+        "properties": {
+          "strategy": true,
+          "prefix": true
+        }
+      },
+      "media": true,
+      "compiler": {
+        "additionalProperties": false,
+        "properties": {
+          "strict": true,
+          "mediaGrouping": true
+        }
+      }
+    }
+  }
+}

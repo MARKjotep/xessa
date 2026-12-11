@@ -297,10 +297,13 @@ npx @xessa/cli check --config ./xessa.config.json src/button.cssx
 
 ## Configuration
 
-Configuration is optional. A minimal `xessa.config.json`:
+Configuration is optional. Add the `$schema` field below for IntelliSense in VS Code or another
+JSON Schema-aware editor. Install a version of `@xessa/cli` that ships the schema in your project
+first. For a nested config file, adjust the relative path to your installed package.
 
 ```json
 {
+  "$schema": "./node_modules/@xessa/cli/xessa.config.schema.json",
   "include": ["src/**/*.cssx"],
   "classes": { "strategy": "prefix", "prefix": "ui" },
   "output": {

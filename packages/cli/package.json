@@ -32,9 +32,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
-    }
+    },
+    "./xessa.config.schema.json": "./xessa.config.schema.json"
   },
-  "files": ["dist", "src"],
+  "files": ["dist", "src", "xessa.config.schema.json"],
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json && node -e \"const fs=require('node:fs');if(process.platform!=='win32')fs.chmodSync('dist/index.js',0o755)\""
