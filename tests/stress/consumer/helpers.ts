@@ -550,17 +550,17 @@ export function packageVersion(packageDir: string): string {
 /* Consumer install                                                           */
 /* -------------------------------------------------------------------------- */
 
-/** A throwaway consumer install whose `node_modules/@xessa/*` are repository symlinks. */
+/** A throwaway consumer install whose package entries are repository symlinks. */
 export interface ConsumerInstall {
   readonly root: string;
   /** `node_modules/@xessa/compiler` inside the consumer install. */
   readonly compilerDir: string;
-  /** `node_modules/@xessa/cli` inside the consumer install. */
+  /** `node_modules/xessa` inside the consumer install. */
   readonly cliDir: string;
 }
 
 /**
- * Create a consumer project that resolves `@xessa/compiler` and `@xessa/cli` through
+ * Create a consumer project that resolves `@xessa/compiler` and `xessa` through
  * `package.json` `exports`.
  *
  * Installing from the registry is impossible offline and would add a dependency, so the
@@ -580,8 +580,9 @@ export function createConsumerInstall(): ConsumerInstall {
   const scope = join(root, "node_modules", "@xessa");
   mkdirSync(scope, { recursive: true });
   symlinkSync(COMPILER_PACKAGE_DIR, join(scope, "compiler"), "dir");
-  symlinkSync(CLI_PACKAGE_DIR, join(scope, "cli"), "dir");
-  return { root, compilerDir: join(scope, "compiler"), cliDir: join(scope, "cli") };
+  const cliDir = join(root, "node_modules", "xessa");
+  symlinkSync(CLI_PACKAGE_DIR, cliDir, "dir");
+  return { root, compilerDir: join(scope, "compiler"), cliDir };
 }
 
 /* -------------------------------------------------------------------------- */

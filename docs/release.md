@@ -3,16 +3,9 @@
 This page records what `bun run release:check` validates, how to publish, and the remaining manual
 steps for the package owners.
 
-**Current status (2026-12-01):** The last repo-recorded owner confirmation was `@xessa/compiler` and
-`@xessa/cli` `0.1.5`; the CLI pinned `@xessa/compiler@0.1.5`. Patch `0.1.9` for both npm packages
-and extension `0.1.6` are prepared in this working tree, with publication pending. The patch adds
-manual light/dark theme selection through `[data-theme]`, selector-local runtime properties, and
-related compiler and editor highlighting fixes, alongside the prior `@use`, group and comment work.
-The repository root stays private at `0.1.1` and is not published. The previous full release gate
-passed before the manual-theme changes: 1,463 tests passed, 2 opt-in soak tests skipped, and all 96
-browser tests passed. The VS Code host ran all 15 scenarios (1,006 assertions). The current
-candidate still needs its release gate. The extension is not yet on the Marketplace; the local VSIX is
-`xessaa-0.1.6.vsix` under publisher `xessa`, Marketplace name `xessaa`, and display name `Xessa CSS`.
+**Current CLI release:** `xessa@0.1.9` is the unscoped CLI candidate, pending registry approval.
+It depends on the existing `@xessa/compiler@0.1.9`. The scoped CLI `@xessa/cli@0.1.9` remains
+available. The root is private as `xessa-workspace`; the VS Code extension is separate.
 
 Source files use the `.cssx` extension; the language ID, packages, CLI command and diagnostics stay
 Xessa ([ADR-0013](decisions/ADR-0013-cssx-file-extension.md)).
@@ -29,10 +22,10 @@ It runs, in order:
 2. `bun run test:browser` — Playwright computed-style gate (Chromium required; Firefox/WebKit when
    installed).
 3. `bun run --cwd packages/compiler build` and `bun run --cwd packages/cli build` — emit `dist`.
-4. Package metadata assertion: compiler/CLI/extension names, versions (`0.1.9`, `0.1.9`, `0.1.6`),
+4. Package metadata assertion: compiler/CLI/extension names, versions (`0.1.9`, `0.1.9`, `0.1.7`),
    licences, entry points, the CLI's exact `@xessa/compiler` dependency pin, extension icon and the
    `xessa` language contribution with `.cssx` files.
-5. `npm pack --dry-run --json --workspace @xessa/compiler` and `@xessa/cli` — assert the tarballs
+5. `npm pack --dry-run --json --workspace @xessa/compiler` and `xessa` — assert the tarballs
    contain `package.json`, `README.md`, `LICENSE` and `dist/**`. The compiler tarball must also
    contain `SPECIFICATION.md` and the `docs/` tree (including `docs/decisions/`), generated from the
    repository at pack time by `scripts/sync-package-docs.mjs`.
@@ -47,46 +40,27 @@ It runs, in order:
 
 Each sub-result is printed. `release:check` does not publish anything and does not commit.
 
-## Manual release steps
+## Publish the CLI
 
-Publishing `0.1.5` was completed on 2026-11-29 (owner-confirmed); the prepared `0.1.9`/`0.1.6` patch
-release follows these steps.
+Build both workspaces and pack only the CLI artifact. Compiler `0.1.9` already exists on npm;
+do not publish it again. Do not publish the root, the old scoped CLI or the extension for this move.
 
-1. **Metadata URLs are final.** The repository/homepage/bugs URLs are
-   `https://github.com/MARKjotep/xessa` (repository `.git` URL, `#readme` homepage and `/issues`
-   bugs). `release:check` asserts the extension manifest has a repository URL, homepage and bugs URL;
-   the root manifest carries the same metadata. No placeholder remains.
-2. **Publish, in this order:**
-   - **Compiler:** `npm publish --workspace @xessa/compiler --access public`.
-   - **CLI:** the CLI pins the compiler to an exact version (`"@xessa/compiler": "0.1.9"`). npm does
-     not rewrite the `workspace:` protocol at pack/publish, so a new compiler release requires
-     bumping the CLI dependency to the same version, rebuilding and re-packing the CLI before its own
-     publish. Confirm the packed manifest before publishing:
-     `tar -xzOf xessa-cli-0.1.9.tgz package/package.json | grep '@xessa/compiler'`, then
-     `npm publish --workspace @xessa/cli --access public`.
-   - **VS Code Marketplace:** `cd packages/vscode && vsce publish` (publisher `xessa`;
-     needs the `xessa` publisher account and Marketplace *Manage* credentials via
-     `npx @vscode/vsce login xessa` or `VSCE_PAT`). The owner authorized publication on 2026-11-29;
-     report the actual Marketplace result before marking it published.
-3. Run the post-release checks below against the registry, then update this status and the docs.
+```sh
+bun run --cwd packages/compiler build
+bun run --cwd packages/cli build
+npm pack --workspace xessa --ignore-scripts
+npm stage publish ./xessa-0.1.9.tgz --tag latest
+```
+
+Review and approve that stage with npm two-factor authentication. If npm rejects the unscoped
+name under its name-similarity rules, keep the scoped package available and resolve the name
+with npm Support before promoting the unscoped release.
 
 ## Post-release checks
 
-From a clean environment with no workspace symlinks:
-
-```sh
-npm view @xessa/compiler version     # 0.1.5
-npm view @xessa/cli version          # 0.1.5
-mkdir -p /tmp/xessa-release && cd /tmp/xessa-release
-npm init -y && npm i @xessa/cli@0.1.5
-npx @xessa/cli --version             # 0.1.5
-bunx @xessa/cli@0.1.5 --version
-```
-
-- The unscoped `xessa` package is not published; `npx @xessa/cli` resolves the CLI package, and after
-  installing `@xessa/cli` the local `xessa` bin is available in the project.
-- Run the [usage guide](usage.md) quick start end to end with `xessa build`/`check`/`format --check`.
-- Record actual outputs in `.ai/reports/`; never claim a publish before it succeeds.
+From a clean directory, verify the registry integrity against the reviewed tarball, then run
+`npm view xessa@0.1.9 dependencies dist.integrity`, `npx xessa@0.1.9 --version`, and
+`bunx xessa@0.1.9 --version`. Confirm a simple `.cssx` file compiles to CSS and a class map.
 
 ### 0.1.2 registry audit (2026-11-27)
 
@@ -107,22 +81,13 @@ future `0.1.3` docs patch — **do not republish 0.1.2**.
 
 | Artifact | Value |
 |---|---|
-| Repository root | private workspace package `xessa`, `0.1.1` (not published; npm rejected the unscoped name as too similar) |
-| `@xessa/compiler` | `0.1.5` latest published (owner-confirmed) |
-| `@xessa/cli` | `0.1.5` latest published (owner-confirmed), pins `@xessa/compiler@0.1.5` |
-| VS Code extension | marketplace `name: xessaa`, `version: 0.1.3` (local VSIX only, not on the Marketplace), publisher `xessa`, `icon: media/icon.png`, language `xessa` with `.cssx` |
-| Language service | `@xessa/language-service` `0.1.0`, `private: true` (internal editor service, not an npm artifact) |
+| Repository root | `xessa-workspace` (private, never published) |
+| CLI | `xessa@0.1.9` (candidate), `bin.xessa` → `dist/index.js` |
+| Compiler | Existing `@xessa/compiler@0.1.9` dependency and standalone API |
+| Prior CLI | Existing `@xessa/cli@0.1.9`; unchanged |
+| VS Code | `xessaa@0.1.7` under publisher `xessa`; not part of this npm release |
+| Language service | Private, internal editor implementation |
 | Diagnostics | `XESSA####` (unchanged) |
-
-## Root package
-
-The repository root is a **private, unpublished workspace package** (`"private": true`). npm rejected
-the unscoped `xessa` name under its name-similarity policy, so the root declares no `bin`, `files` or
-`publishConfig` and has no publish step. The old root pointer stub and root `.npmignore` were removed
-with the abandoned root tarball.
-
-The CLI is **`@xessa/cli`** (`bin.xessa` → `dist/index.js`); the local `xessa` command comes from that
-package after installing it. The root has no dependencies and no build step.
 
 ## Extension packaging (vsce)
 
@@ -146,7 +111,7 @@ The `*.vsix` pattern is gitignored.
 `release:check` asserts each package tarball contains `package.json`, `README.md`, `LICENSE` and
 `dist/**`; the compiler tarball additionally ships `SPECIFICATION.md` and the full `docs/` tree,
 generated from the repository at pack time. Package-level `README.md` and `LICENSE` copies exist so
-npm tarballs are self-describing. Only the two scoped packages are packed; the private root has no
+npm tarballs are self-describing. Only the CLI and compiler are packable; the private root has no
 tarball.
 
 | Artifact | Version | Files | Payload |

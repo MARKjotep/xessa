@@ -29,7 +29,7 @@ function bracesInLine(text: string): Braces {
   let index = 0;
   while (index < text.length) {
     const char = text[index];
-    if (char === "\"" || char === "'") {
+    if (char === '"' || char === "'") {
       index = skipString(text, index);
       continue;
     }
@@ -104,14 +104,15 @@ function commentLine(line: string, eol: string, splitClosingBrace: boolean): str
 export async function toggleXessaComment(editor: vscode.TextEditor): Promise<void> {
   const document = editor.document;
   const selection = editor.selection;
-  let firstLine = selection.start.line;
+  const firstLine = selection.start.line;
   let lastLine = selection.end.line;
   if (!selection.isEmpty && selection.end.character === 0 && lastLine > firstLine) {
     lastLine -= 1;
   }
 
-  const lines = Array.from({ length: lastLine - firstLine + 1 }, (_, index) =>
-    document.lineAt(firstLine + index).text,
+  const lines = Array.from(
+    { length: lastLine - firstLine + 1 },
+    (_, index) => document.lineAt(firstLine + index).text,
   );
   const uncomment = lines.length > 0 && lines.every(lineIsCommented);
   const selectedBraceCounts = lines.reduce(

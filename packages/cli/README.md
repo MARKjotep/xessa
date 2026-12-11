@@ -1,11 +1,11 @@
-# @xessa/cli
+# xessa
 
 The official Xessa command-line interface. It compiles `.cssx` sources to CSS, JavaScript class
 maps, optional TypeScript declarations and optional source maps, and is a thin wrapper around
 [`@xessa/compiler`](https://github.com/MARKjotep/xessa/blob/main/packages/compiler/README.md): the same parser, resolver and emitters that power the
 API and the VS Code extension.
 
-`@xessa/cli` is the command and operations reference. The complete language and compiler contract
+`xessa` is the command and operations reference. The complete language and compiler contract
 lives in [`@xessa/compiler`](https://github.com/MARKjotep/xessa/blob/main/packages/compiler/README.md)
 and the normative
 [`SPECIFICATION.md`](https://github.com/MARKjotep/xessa/blob/main/SPECIFICATION.md); this page does
@@ -15,9 +15,8 @@ The CLI depends on `@xessa/compiler`, so the complete spec and docs are installe
 `node_modules/@xessa/compiler/SPECIFICATION.md` and `node_modules/@xessa/compiler/docs/` — available
 offline to npm and CLI users.
 
-**0.1.5** is the latest published npm release (owner-confirmed). The working tree prepares CLI
-`0.1.9`, pinned to `@xessa/compiler@0.1.9`, for manual themes, selector-local runtime properties,
-tsconfig path resolution, nested groups and CSSX line-comment support.
+`xessa@0.1.9` is the first unscoped CLI release. It uses the already-published
+`@xessa/compiler@0.1.9`. Existing `@xessa/cli` releases are unchanged.
 
 ## This README vs the language spec
 
@@ -39,9 +38,9 @@ tsconfig path resolution, nested groups and CSSX line-comment support.
 ### As a local development dependency
 
 ```sh
-npm install -D @xessa/cli
+npm install -D xessa
 # or
-bun add -d @xessa/cli
+bun add -d xessa
 ```
 
 This puts the `xessa` binary in `node_modules/.bin`. Use it directly or through your package
@@ -51,27 +50,22 @@ scripts:
 xessa build
 ```
 
-`npx @xessa/cli build` also resolves the locally installed package when you prefer an explicit
-scoped invocation.
-
 ### Globally
 
 ```sh
-npm install -g @xessa/cli
+npm install -g xessa
 xessa build
 ```
 
 ### One-off, without installing
 
 ```sh
-npx @xessa/cli build
-bunx @xessa/cli build
+npx xessa build
+bunx xessa build
 ```
 
-> **Important:** the unscoped `xessa` package on npm is the private repository root and is **not
-> published**. Bare `npx xessa` therefore does not work. The `xessa` bin only exists after
-> `@xessa/cli` is installed, or when you invoke the scoped package directly
-> (`npx @xessa/cli`, `bunx @xessa/cli`).
+To migrate, uninstall `@xessa/cli` before installing `xessa`. Both packages provide the same
+`xessa` command.
 
 ### From a source checkout
 
@@ -106,7 +100,7 @@ Create `src/button.cssx`:
 Compile it:
 
 ```sh
-npx @xessa/cli build src/button.cssx
+npx xessa build src/button.cssx
 ```
 
 With no configuration and no output overrides, both artifacts land next to the source:
@@ -126,7 +120,7 @@ readable CSS.
 No configuration is required. From the workspace root:
 
 ```sh
-npx @xessa/cli build
+npx xessa build
 ```
 
 `build` discovers `include: ["**/*.cssx"]` under the nearest workspace root and compiles every
@@ -160,9 +154,9 @@ Compile the project (config include globs) or one file, write artifacts, and upd
   the manifest.
 
 ```sh
-npx @xessa/cli build
-npx @xessa/cli build src/button.cssx --no-minify
-npx @xessa/cli build --config config/xessa.config.json --json
+npx xessa build
+npx xessa build src/button.cssx --no-minify
+npx xessa build --config config/xessa.config.json --json
 ```
 
 ### `xessa check [file]`
@@ -175,8 +169,8 @@ error diagnostic is reported, 0 otherwise (warnings are allowed).
 - `--dry-run` is rejected for `check` because it already performs no writes (exit 2).
 
 ```sh
-npx @xessa/cli check
-npx @xessa/cli check src/button.cssx --json
+npx xessa check
+npx xessa check src/button.cssx --json
 ```
 
 ### `xessa watch [file]`
@@ -191,9 +185,9 @@ directories are included, and a config edit re-resolves the project.
   are attached. It is a stream, not a single JSON document.
 
 ```sh
-npx @xessa/cli watch
-npx @xessa/cli watch src/button.cssx
-npx @xessa/cli watch --json | jq -c 'select(.type == "build")'
+npx xessa watch
+npx xessa watch src/button.cssx
+npx xessa watch --json | jq -c 'select(.type == "build")'
 ```
 
 ### `xessa format [file]`
@@ -209,9 +203,9 @@ rewritten, and the errors are reported with their exit code.
 - `--minify`/`--no-minify` have no effect on source formatting.
 
 ```sh
-npx @xessa/cli format
-npx @xessa/cli format --check
-npx @xessa/cli format src/button.cssx --json
+npx xessa format
+npx xessa format --check
+npx xessa format src/button.cssx --json
 ```
 
 ### `xessa clean`
@@ -225,8 +219,8 @@ temporaries are swept; files outside the workspace and untrusted manifest record
 - `--dry-run` prints what would be removed, deletes nothing and leaves the manifest untouched.
 
 ```sh
-npx @xessa/cli clean --dry-run
-npx @xessa/cli clean --json
+npx xessa clean --dry-run
+npx xessa clean --json
 ```
 
 ### `xessa --help`, `xessa --version`
@@ -235,8 +229,8 @@ Print usage or the CLI version and exit 0. `-h` and `-v` are the short forms. Bo
 after a command and take precedence over command validation.
 
 ```sh
-npx @xessa/cli --help
-npx @xessa/cli -v
+npx xessa --help
+npx xessa -v
 ```
 
 ## Flags
@@ -289,10 +283,10 @@ inside the workspace.
 
 ```sh
 # run from anywhere, targeting a specific project
-npx @xessa/cli build --config ../site/xessa.config.json
+npx xessa build --config ../site/xessa.config.json
 
 # one file inside a project whose config lives above it
-npx @xessa/cli check --config ./xessa.config.json src/button.cssx
+npx xessa check --config ./xessa.config.json src/button.cssx
 ```
 
 ## Configuration
@@ -419,8 +413,7 @@ object (`command`, `success: false`, `exitCode: 2`, `error`) so scripts can pars
 
 ## Common mistakes and troubleshooting
 
-- **`npx xessa` fails.** The unscoped `xessa` package is not published. Use `npx @xessa/cli …`,
-  `bunx @xessa/cli …`, or install `@xessa/cli` first so the local `xessa` bin exists.
+- **`npx xessa` fails.** Check `npm view xessa version` and your configured registry.
 - **Old `chikx` commands or config files.** The project was renamed to Xessa; use `xessa …` and
   `xessa.config.json`. `.cssx` is the source extension either way.
 - **`XESSA1002: Expected ";"`.** Xessa declarations require semicolons, including the last one in a
@@ -435,8 +428,7 @@ object (`command`, `success: false`, `exitCode: 2`, `error`) so scripts can pars
   workspace, or is not recorded as a compiler artifact. `clean` never deletes unowned files.
 - **Unknown configuration key exits 2.** Fix the key, or opt into warnings with
   `"compiler": { "strict": false }`.
-- **Installing the newest release.** `0.1.2` is live on npm, so `npm install @xessa/cli@0.1.2` or
-  `npx @xessa/cli` gets the current release without a source checkout.
+- **Installing a specific release.** Run `npm install -D xessa@0.1.9`.
 
 ## Documentation map
 
