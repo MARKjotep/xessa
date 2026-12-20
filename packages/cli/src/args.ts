@@ -21,6 +21,10 @@ export interface CliInvocation {
   readonly json: boolean;
   /** Report planned work without writing or deleting. */
   readonly dryRun: boolean;
+  /** Include destination ownership and byte status in build output. */
+  readonly outputStatus: boolean;
+  /** Fail the whole build when any destination is not safely replaceable. */
+  readonly noClobber: boolean;
   /** `true` for `--minify`, `false` for `--no-minify`, `undefined` when unset. */
   readonly minify?: boolean;
   /** `true` for `--check`: report files that `format` would change, write nothing. */
@@ -65,6 +69,8 @@ Flags:
   --config <path>   Use a specific xessa.config.json instead of the nearest one
   --json            Print machine-readable results
   --dry-run         Report planned work without writing files or deleting them
+  --output-status   Include destination status and owner in build output
+  --no-clobber      Abort all writes if an output is unowned or modified
   --minify          Emit compact CSS
   --no-minify       Emit expanded CSS
   --check           With format: list files that would change; write nothing
@@ -95,6 +101,8 @@ export function parseArgs(argv: readonly string[]): ParseOutcome {
   let configPath: string | undefined;
   let json = false;
   let dryRun = false;
+  let outputStatus = false;
+  let noClobber = false;
   let minify: boolean | undefined;
   let check = false;
   let help = false;
@@ -133,6 +141,15 @@ export function parseArgs(argv: readonly string[]): ParseOutcome {
       if (name === "--dry-run") {
         if (inlineValue !== undefined) return fail("--dry-run does not take a value.", json);
         dryRun = true;
+        continue;
+      }
+      if (name === "--output-status" || name === "--no-clobber") {
+        if (inlineValue !== undefined) return fail(`${name} does not take a value.`, json);
+        if (name === "--output-status") outputStatus = true;
+        else {
+          noClobber = true;
+          outputStatus = true;
+        }
         continue;
       }
       if (name === "--minify") {
@@ -192,6 +209,8 @@ export function parseArgs(argv: readonly string[]): ParseOutcome {
         ...(configPath === undefined ? {} : { configPath }),
         json,
         dryRun,
+        outputStatus,
+        noClobber,
         ...(minify === undefined ? {} : { minify }),
         ...(check ? { check: true } : {}),
       },
@@ -213,6 +232,9 @@ export function parseArgs(argv: readonly string[]): ParseOutcome {
   if (dryRun && command === "check") {
     return fail("--dry-run is not valid for xessa check.", json);
   }
+  if ((outputStatus || noClobber) && command !== "build") {
+    return fail("--output-status and --no-clobber are only valid for xessa build.", json);
+  }
 
   const maxPositionals = command === "clean" ? 0 : 1;
   if (positionals.length > maxPositionals) {
@@ -233,6 +255,8 @@ export function parseArgs(argv: readonly string[]): ParseOutcome {
       ...(configPath === undefined ? {} : { configPath }),
       json,
       dryRun,
+      outputStatus,
+      noClobber,
       ...(minify === undefined ? {} : { minify }),
       ...(check ? { check: true } : {}),
     },

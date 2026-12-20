@@ -15,9 +15,9 @@ The CLI depends on `@xessa/compiler`, so the complete spec and docs are installe
 `node_modules/@xessa/compiler/SPECIFICATION.md` and `node_modules/@xessa/compiler/docs/` — available
 offline to npm and CLI users.
 
-**0.1.5** is the latest published npm release (owner-confirmed). The working tree prepares CLI
-`0.1.9`, pinned to `@xessa/compiler@0.1.9`, for manual themes, selector-local runtime properties,
-tsconfig path resolution, nested groups and CSSX line-comment support.
+**CLI 0.1.11** pins `@xessa/compiler@0.1.9`. Use
+[`build --dry-run --output-status --json`](#outputs-manifest-and-safety) to review planned
+writes and `build --no-clobber` to protect edited or unowned files.
 
 ## This README vs the language spec
 
@@ -154,15 +154,26 @@ Compile the project (config include globs) or one file, write artifacts, and upd
 
 - **Writes:** CSS, class map and any enabled declaration/source-map artifacts, plus
   `.cssx-manifest.json` at the workspace root.
-- **Flags:** `--config <path>`, `--json`, `--dry-run`, `--minify`, `--no-minify`.
+- **Flags:** `--config <path>`, `--json`, `--dry-run`, `--output-status`, `--no-clobber`, `--minify`, `--no-minify`.
 - A failed entry writes nothing for that entry and keeps its previous good outputs.
 - `--dry-run` positions diagnostics and prints the plan but writes no files and does not update
   the manifest.
+- `--output-status` adds a `status` (`new`, `unchanged`, `replacement`, `modified` or `unowned`)
+  and, when known, the prior manifest `owner` to each available artifact in JSON and text reports. By itself,
+  it still builds and writes as usual. Combine it with `--dry-run` to preview without writing.
+- `--no-clobber` is an opt-in build guard (it also reports output status). It exits 1 before any
+  artifact, manifest, prune or writer-temporary changes if any destination is modified or unowned.
+  New outputs, byte-identical owned outputs and normal replacements after source changes are safe.
+  A conflict identifies its path and the owning CSSX source when the valid manifest provides one.
+  With `--dry-run`, the same conflicts still produce exit code 1. The check runs before writes
+  and does not lock files against concurrent edits.
 
 ```sh
 npx @xessa/cli build
 npx @xessa/cli build src/button.cssx --no-minify
 npx @xessa/cli build --config config/xessa.config.json --json
+npx @xessa/cli build --dry-run --output-status --json
+npx @xessa/cli build --no-clobber
 ```
 
 ### `xessa check [file]`
@@ -246,6 +257,8 @@ npx @xessa/cli -v
 | `--config`        | `<path>` | `build`, `check`, `watch`, `format`, `clean` | Use this config file instead of the nearest `xessa.config.json`. Relative paths resolve from the working directory. May be given once; `--config=path` also works. |
 | `--json`          | none     | `build`, `check`, `watch`, `clean`, `format` | Machine-readable output. One JSON document for build/check/clean/format; **NDJSON** for watch. |
 | `--dry-run`       | none     | `build`, `clean` (also `format` as a no-write run) | Report planned work; write and delete nothing. Rejected by `check`; `watch` ignores it. |
+| `--output-status` | none     | `build`                            | Include output ownership and change status. Pair with `--dry-run` for a no-write preview. |
+| `--no-clobber`    | none     | `build`                            | Fail before writes if any destination is modified or unowned. Implies `--output-status`.  |
 | `--minify`        | none     | `build`, `check`, `watch`         | Emit compact CSS (this is the default).                                     |
 | `--no-minify`     | none     | `build`, `check`, `watch`         | Emit expanded, readable CSS.                                               |
 | `--check`         | none     | `format` only                     | Report files that would change; write nothing; exit 1 if any.              |
@@ -343,6 +356,19 @@ examples are in
 
 ## Outputs, manifest and safety
 
+Use `xessa build --dry-run --output-status --json` to inspect `entries[].outputs[]` before a build.
+
+| Status | Meaning | `--no-clobber` |
+| --- | --- | --- |
+| `new` | The destination is missing. | Allow |
+| `unchanged` | The file matches both the manifest hash and the planned bytes. | Allow |
+| `replacement` | The file matches the manifest hash and the plan emits different bytes. | Allow |
+| `modified` | The owned file differs from its recorded hash, even if it matches the plan. | Block |
+| `unowned` | Xessa cannot verify ownership for this source and artifact kind, even if the bytes match. | Block |
+
+The optional `owner` gives the source path from the previous manifest. A file owned by a
+different entry counts as unowned for the current entry.
+
 With defaults, one entry produces:
 
 | Artifact      | Default path        | Default | Opt-in key              |
@@ -438,8 +464,8 @@ object (`command`, `success: false`, `exitCode: 2`, `error`) so scripts can pars
   workspace, or is not recorded as a compiler artifact. `clean` never deletes unowned files.
 - **Unknown configuration key exits 2.** Fix the key, or opt into warnings with
   `"compiler": { "strict": false }`.
-- **Installing the newest release.** `0.1.2` is live on npm, so `npm install @xessa/cli@0.1.2` or
-  `npx @xessa/cli` gets the current release without a source checkout.
+- **Unknown `--output-status` or `--no-clobber` flag.** Run `xessa --version` and check that
+  your project uses CLI 0.1.11 or later.
 
 ## Documentation map
 

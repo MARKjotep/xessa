@@ -39,6 +39,8 @@ export interface OutputRecord {
   readonly written: boolean;
   /** Why the artifact was not written, when applicable. */
   readonly reason?: string;
+  readonly status?: "new" | "unchanged" | "replacement" | "modified" | "unowned";
+  readonly owner?: string;
 }
 
 /** Per-entry result of a build or check. */
@@ -81,6 +83,8 @@ export interface JsonOutputFile {
   readonly path: string;
   readonly written: boolean;
   readonly reason?: string;
+  readonly status?: "new" | "unchanged" | "replacement" | "modified" | "unowned";
+  readonly owner?: string;
 }
 
 /** Machine-readable entry record. */

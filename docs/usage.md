@@ -21,8 +21,7 @@ specification disagree, the specification wins. CLI command reference:
 ### 1.1 Install
 
 Xessa requires Node.js ≥ 20 or Bun. The compiler is pure ESM with no runtime dependencies.
-`@xessa/compiler` and `@xessa/cli` **0.1.2** are live on npm (published 2026-11-27) — see
-[release.md](release.md). Install the current release with:
+See the [release checklist](release.md) for candidate versions. Install the published packages with Bun.
 
 ```sh
 bun add @xessa/compiler        # programmatic compiler API
@@ -776,7 +775,21 @@ Generated files are tracked in `<workspaceRoot>/.cssx-manifest.json`; `xessa cle
 manifest-owned files whose SHA-256 still matches and whose record is artifact-shaped with an
 in-workspace `.cssx` source. Modified or untrusted files are reported and kept. A successful full
 build prunes obsolete owned outputs. Interrupted builds leave `.<artifact>.<pid>.<n>.cssx-tmp`
-files, which the next `build` or `clean` sweeps.
+files, which the next writing build or clean sweeps.
+
+With CLI 0.1.11 or later, preview output ownership before regenerating artifacts.
+
+```sh
+xessa build --dry-run --output-status --json
+xessa build --no-clobber
+```
+
+The preview adds `status` and, when known, the previous manifest source in `owner` to
+`entries[].outputs[]`. A guarded build allows `new`, `unchanged` and `replacement` outputs.
+A replacement means the current file still matches its recorded hash and the compiler has
+new bytes to write. If any output is `modified` or `unowned`, the guard exits 1 before writing
+any entry or updating the manifest. Review local edits before running an ordinary build, which
+can overwrite them. Preflight does not lock destinations against concurrent changes.
 
 `emit-css: false` is valid: the map (and requested declarations) are still produced, and no CSS or
 source map is written.
@@ -823,6 +836,8 @@ Flags:
 | `--config <path>`           | Use a specific `xessa.config.json`; its directory becomes the workspace root. A value flag never consumes a following option, so `--config --json` is a missing path (exit 2). |
 | `--json`                    | Machine-readable JSON for build/check/clean/format; NDJSON for `watch`.                                                                                                        |
 | `--dry-run`                 | Report planned work without writing or deleting. Rejected by `check` (exit 2) because `check` never writes.                                                                    |
+| `--output-status` | Build only. Report changes and prior ownership. Combine with `--dry-run` to prevent writes. |
+| `--no-clobber` | Build only. Include status and reject modified or unowned destinations, including during dry runs. |
 | `--minify` / `--no-minify`  | Compact/expand CSS; the last flag wins and overrides file `@setup` with an informational warning.                                                                              |
 | `--check`                   | With `format` only: list files that would change, write nothing, exit 1 if any would change.                                                                                   |
 | `-h/--help`, `-v/--version` | Help/version.                                                                                                                                                                  |
@@ -832,7 +847,7 @@ Exit codes:
 | Exit | Meaning                                                                                                                                                                                     |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `0`  | Success; warnings are allowed and `check` with no errors succeeds.                                                                                                                          |
-| `1`  | Compile/validation/formatting error, write or manifest failure, or `format --check` found changes.                                                                                          |
+| `1`  | Compile/validation/formatting error, write or manifest failure, `--no-clobber` conflict, or `format --check` found changes.                                                                                          |
 | `2`  | Invocation or configuration error: unknown flag/command, invalid config/schema, bad value, `check --dry-run`, an explicitly empty `include`, or include globs that match no `.cssx` source. |
 
 ### 4.1 Machine-readable output

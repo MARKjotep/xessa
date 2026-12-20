@@ -7,7 +7,7 @@
  * every write for the affected entry.
  */
 
-import { readFile } from "node:fs/promises";
+import { lstat, readFile } from "node:fs/promises";
 import type {
   CompileOptions,
   CompileProjectOptions,
@@ -40,7 +40,7 @@ import {
   writeLine,
 } from "../report.js";
 import { type FileSetupValues, decodeFileSetup, resolveEffectiveSetup } from "../setup.js";
-import { atomicWrite, hashFile, removeFile, sweepTemporaries } from "../writer.js";
+import { atomicWrite, hashContent, hashFile, removeFile, sweepTemporaries } from "../writer.js";
 
 /** Options for one build/check run. */
 export interface ExecuteBuildOptions {
@@ -50,6 +50,8 @@ export interface ExecuteBuildOptions {
   readonly write: boolean;
   /** Plan and compile but do not touch the disk. */
   readonly dryRun: boolean;
+  readonly outputStatus?: boolean;
+  readonly noClobber?: boolean;
   /** Remove obsolete owned outputs after a fully successful project build. */
   readonly prune: boolean;
   /** `--minify` / `--no-minify` override. */
@@ -72,6 +74,8 @@ interface MutableOutput {
   absolutePath: string;
   written: boolean;
   reason?: string;
+  status?: NonNullable<OutputRecord["status"]>;
+  owner?: string;
 }
 
 /** Compiler diagnostic code used for CLI-level source read failures. */
@@ -182,17 +186,6 @@ export async function executeBuild(options: ExecuteBuildOptions): Promise<Execut
     for (const output of plan.plan.outputs) occupied.push(output.absolutePath);
   }
 
-  // Sweep `.cssx-tmp` files left by a process that died between the temporary
-  // write and its rename, before this run writes anything. Only the writer's own
-  // dot-prefixed pattern is matched, never user files.
-  if (options.write && !options.dryRun) {
-    const directories = new Set<string>([context.root]);
-    for (const plan of plans.values()) {
-      for (const output of plan.plan.outputs) directories.add(dirnamePosix(output.absolutePath));
-    }
-    await sweepTemporaries([...directories]);
-  }
-
   // Compile all entries through one shared module graph.
   let results: Record<string, CompileResult> = {};
   try {
@@ -273,6 +266,38 @@ export async function executeBuild(options: ExecuteBuildOptions): Promise<Execut
   }
 
   const writesEnabled = options.write && !options.dryRun;
+  const preview =
+    options.outputStatus || options.noClobber ? await readManifest(context.root) : undefined;
+  let guardConflict = false;
+  if (preview) {
+    warnings.push(...preview.warnings);
+    const byPath = new Map(
+      preview.manifest.files.filter(isArtifactRecord).map((record) => [record.path, record]),
+    );
+    for (const [entry, outputs] of mutableOutputs) {
+      const result = results[entry];
+      if (!result || hasErrors(positionedByEntry.get(entry) ?? [])) continue;
+      for (const output of outputs) {
+        const content = artifactContent(result, output.kind);
+        if (content === undefined) continue;
+        const record = byPath.get(output.path);
+        if (record) output.owner = record.source;
+        output.status = await inspectDestination(output, entry, content, record);
+        if (options.noClobber && (output.status === "unowned" || output.status === "modified")) {
+          guardConflict = true;
+          const owner = output.owner ? ` (manifest owner: ${output.owner})` : "";
+          errors.push(`Cannot write ${output.path}: ${output.status}${owner}.`);
+        }
+      }
+    }
+  }
+  // Even temporary-file cleanup must wait until all destinations pass the guard.
+  if (writesEnabled && !guardConflict) {
+    const directories = new Set<string>([context.root]);
+    for (const plan of plans.values())
+      for (const output of plan.plan.outputs) directories.add(dirnamePosix(output.absolutePath));
+    await sweepTemporaries([...directories]);
+  }
   // Checked immediately before the first artifact rename (no await intervenes),
   // so a generation discarded here writes nothing at all.
   if (writesEnabled && options.isCurrent !== undefined && !options.isCurrent()) stale = true;
@@ -287,6 +312,10 @@ export async function executeBuild(options: ExecuteBuildOptions): Promise<Execut
 
     if (!options.write) {
       for (const output of outputs) output.reason = "check";
+      continue;
+    }
+    if (guardConflict) {
+      for (const output of outputs) output.reason = "guard-conflict";
       continue;
     }
     if (options.dryRun) {
@@ -339,12 +368,12 @@ export async function executeBuild(options: ExecuteBuildOptions): Promise<Execut
     if (!entryFailed) successfulSources.add(entry);
   }
 
-  if (writesEnabled && !stale) {
+  if (writesEnabled && !stale && !guardConflict) {
     const pruneAll =
       options.prune && entries.length > 0 && successfulSources.size === entries.length;
     try {
-      const previous = await readManifest(context.root);
-      warnings.push(...previous.warnings);
+      const previous = preview ?? (await readManifest(context.root));
+      if (!preview) warnings.push(...previous.warnings);
       const replaceSources = pruneAll ? new Set<string>() : new Set(successfulSources);
       const rewritten = new Set(writtenRecords.map((record) => record.path));
       const kept = previous.manifest.files.filter((record) =>
@@ -372,7 +401,7 @@ export async function executeBuild(options: ExecuteBuildOptions): Promise<Execut
     file: entry,
     dependencies: dependencies.get(entry) ?? [],
     watchDependencies: watchDependencies.get(entry) ?? [],
-    outputs: (mutableOutputs.get(entry) ?? []).map(toOutputRecord),
+    outputs: mutableOutputs.get(entry) ?? [],
     diagnostics: positionedByEntry.get(entry) ?? [],
   }));
 
@@ -408,6 +437,8 @@ export async function runBuild(invocation: CliInvocation, cwd: string): Promise<
       context: prepared.context,
       write: true,
       dryRun: invocation.dryRun,
+      outputStatus: invocation.outputStatus,
+      noClobber: invocation.noClobber,
       prune: !prepared.context.singleEntry,
       ...(invocation.minify === undefined ? {} : { minify: invocation.minify }),
     });
@@ -438,6 +469,8 @@ export function toJsonReport(report: BuildReport): JsonBuildReport {
         path: output.path,
         written: output.written,
         ...(output.reason === undefined ? {} : { reason: output.reason }),
+        ...(output.status === undefined ? {} : { status: output.status }),
+        ...(output.owner === undefined ? {} : { owner: output.owner }),
       })),
       diagnostics: entry.diagnostics,
     })),
@@ -462,6 +495,10 @@ export function emitReport(report: BuildReport, json: boolean): void {
     entry.outputs.filter((output) => output.written),
   );
   for (const output of written) writeLine(`wrote ${output.path}`);
+  for (const output of report.entries.flatMap((entry) => entry.outputs)) {
+    if (output.status !== undefined)
+      writeLine(`${output.status} ${output.path}${output.owner ? ` (owner ${output.owner})` : ""}`);
+  }
 
   const errorCount = report.diagnostics.filter((entry) => entry.severity === "error").length;
   const warningCount =
@@ -479,7 +516,8 @@ export function emitReport(report: BuildReport, json: boolean): void {
     return;
   }
   if (errorCount > 0 || report.errors.length > 0) {
-    writeLine(`xessa build: failed (${errorCount} error${plural(errorCount)})`);
+    const totalErrors = errorCount + report.errors.length;
+    writeLine(`xessa build: failed (${totalErrors} error${plural(totalErrors)})`);
     return;
   }
   writeLine(
@@ -598,14 +636,23 @@ function dedupeRaw(diagnostics: readonly Diagnostic[]): Diagnostic[] {
   return result;
 }
 
-function toOutputRecord(output: MutableOutput): OutputRecord {
-  return {
-    kind: output.kind,
-    path: output.path,
-    absolutePath: output.absolutePath,
-    written: output.written,
-    ...(output.reason === undefined ? {} : { reason: output.reason }),
-  };
+/** Only a missing destination or a matching, unedited artifact is safe to replace. */
+async function inspectDestination(
+  output: MutableOutput,
+  entry: string,
+  content: string,
+  record: ManifestRecord | undefined,
+): Promise<NonNullable<OutputRecord["status"]>> {
+  try {
+    if (!(await lstat(output.absolutePath)).isFile()) return "unowned";
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "ENOENT" ? "new" : "unowned";
+  }
+  if (record?.source !== entry || record.kind !== output.kind) return "unowned";
+  const current = await hashFile(output.absolutePath);
+  if (current === null) return "unowned";
+  if (current !== record.hash) return "modified";
+  return current === hashContent(content) ? "unchanged" : "replacement";
 }
 
 function mergeRecords(

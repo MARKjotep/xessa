@@ -4,6 +4,15 @@ All notable changes to Xessa are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/). Pre-1.0 syntax changes are called out explicitly.
 
+## CLI 0.1.11 (prepared)
+
+- Use `xessa build --dry-run --output-status --json` to see whether each artifact is new,
+  unchanged, a normal replacement, modified or unowned. Reports include the previous manifest
+  owner when available.
+- Use `xessa build --no-clobber` to exit with code 1 before any writes if a destination is
+  modified or unowned. Ordinary builds, dry runs and cleanup keep their existing defaults.
+- Keep the exact `@xessa/compiler@0.1.9` dependency. This patch requires no compiler or editor update.
+
 ## CLI 0.1.10 and VS Code extension 0.1.8 (prepared)
 
 - Ship a JSON Schema in `@xessa/cli` for `xessa.config.json` key and value suggestions.

@@ -11,16 +11,13 @@ runtime**, no framework dependency and no editor requirement: `@xessa/compiler` 
 with zero runtime dependencies, the `xessa` CLI drives it from Node or Bun, and the VS Code extension
 is an interface to the same compiler.
 
-Xessa is at **v0.1** — implementation complete. **`0.1.5` is the latest published npm version** for
-`@xessa/compiler` and `@xessa/cli` (owner-confirmed); the working tree prepares patch `0.1.9` — see
-[docs/release.md](docs/release.md). Compiler, CLI and extension builds passed and the `0.1.6` VSIX
-is packaged locally; the full release gate is still pending. The extension is **not on the
-Marketplace**: its Marketplace name is `xessaa` and display name is `Xessa CSS`. It is an
-MVP with a deliberately small, honest
-feature set — read [compatibility](docs/compatibility.md) and
-[known limitations](docs/known-limitations.md) before adopting it. The normative language definition
-is [SPECIFICATION.md](SPECIFICATION.md); architecture decisions are recorded in
-[`docs/decisions/`](docs/decisions/).
+The current patch candidate is **`@xessa/cli@0.1.11`**. It adds output previews and an optional
+overwrite guard while keeping the compiler pinned to `@xessa/compiler@0.1.9`. See the
+[release checklist](docs/release.md) and [CLI guide](packages/cli/README.md#outputs-manifest-and-safety).
+
+Read [compatibility](docs/compatibility.md) and [known limitations](docs/known-limitations.md)
+before adopting Xessa. The language definition is in [SPECIFICATION.md](SPECIFICATION.md)
+and architecture decisions are in [`docs/decisions/`](docs/decisions/).
 
 Source files use the `.cssx` extension; the language ID, packages, CLI command and `XESSA####`
 diagnostics keep the Xessa name ([ADR-0013](docs/decisions/ADR-0013-cssx-file-extension.md)).
@@ -45,7 +42,7 @@ canonical.
 so the repository root is private and is not published. The CLI is
 [`@xessa/cli`](https://www.npmjs.com/package/@xessa/cli), the compiler is
 [`@xessa/compiler`](https://www.npmjs.com/package/@xessa/compiler), and the VS Code extension is
-`xessa` on the Marketplace (publication deferred).
+`xessa.xessaa` (Xessa CSS).
 
 ## Canonical example
 
@@ -106,8 +103,7 @@ tour, CLI/editor reference and theming recipes, read the **[full usage guide](do
 
 ## Install
 
-`@xessa/compiler` and `@xessa/cli` **0.1.2** are live on npm (published 2026-11-27) — see
-[docs/release.md](docs/release.md). Install the current release with:
+Install the published packages with Bun or npm. The output guard requires CLI 0.1.11 or later.
 
 ```sh
 bun add @xessa/compiler        # programmatic compiler API
@@ -123,12 +119,11 @@ or `npx @xessa/cli` (or `node node_modules/@xessa/cli/dist/index.js`) with Node.
 package is unavailable; use `npx @xessa/cli`, or install `@xessa/cli` first so the local `xessa` bin
 is available (`bunx xessa`).
 
-The VS Code extension is **not published to the Marketplace yet**; the `0.1.6` VSIX is ready, but
-Marketplace authentication needs to be refreshed for publisher `xessa`. Build the local VSIX from
-this checkout and install it by hand:
+To build and install the VS Code extension from this checkout, run the release checks and
+select the resulting VSIX in VS Code.
 
 ```sh
-bun run release:check      # also produces packages/vscode/xessaa-0.1.6.vsix
+bun run release:check      # also produces packages/vscode/xessaa-0.1.8.vsix
 # Extensions view → … → Install from VSIX
 ```
 
@@ -216,10 +211,15 @@ Flags: `--config <path>`, `--json`, `--dry-run`, `--minify`, `--no-minify` (last
 (`--config --json` is a missing path), and `--dry-run` is rejected by `check`, which never writes.
 `--json` emits JSON for build/check/clean/format and NDJSON for watch.
 
+Use `xessa build --dry-run --output-status --json` to compare planned outputs with the files
+on disk and their last manifest records. Use `xessa build --no-clobber` to stop the entire
+build before writing if any destination has been edited or is unowned. See the
+[CLI guide](packages/cli/README.md#outputs-manifest-and-safety) for details.
+
 | Exit | Meaning                                                                                                                                                                                      |
 | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `0`  | Success (warnings allowed; `check` with no errors).                                                                                                                                          |
-| `1`  | Compile/validation/formatting error, write or manifest failure, or `format --check` found changes.                                                                                           |
+| `1`  | Compile/validation/formatting error, write or manifest failure, `--no-clobber` conflict, or `format --check` found changes. |
 | `2`  | Invocation or configuration error: unknown flag/command, invalid config/schema, a value flag without a value, an explicitly empty `include`, or include globs that match no `.cssx` sources. |
 
 ## VS Code extension

@@ -3,14 +3,9 @@
 This page records what `bun run release:check` validates, how to publish, and the remaining manual
 steps for the package owners.
 
-**Current candidates:** `@xessa/cli@0.1.10` and VS Code extension `xessa.xessaa@0.1.8`.
-The compiler remains on the already-published `@xessa/compiler@0.1.9`; its current source and
-compiled output match the published compiler. The CLI adds the local editor schema. The VSIX
-contains the grammar and comment-command fixes. The repository root stays private and unpublished.
-
-After the release gate passes, publish only the reviewed `xessa-cli-0.1.10.tgz` to npm. The
-extension is a separate `xessaa-0.1.8.vsix` for VS Code Marketplace or manual installation. No
-compiler publish is needed. Never republish either existing version.
+The **`@xessa/cli@0.1.11`** patch adds manifest-aware output reporting and a no-clobber guard.
+The compiler dependency stays pinned to `@xessa/compiler@0.1.9`. The private root and VS Code
+extension `xessa.xessaa@0.1.8` retain their versions. Only the CLI tarball is in scope for this patch.
 
 Source files use the `.cssx` extension; the language ID, packages, CLI command and diagnostics stay
 Xessa ([ADR-0013](decisions/ADR-0013-cssx-file-extension.md)).
@@ -27,7 +22,7 @@ It runs, in order:
 2. `bun run test:browser` — Playwright computed-style gate (Chromium required; Firefox/WebKit when
    installed).
 3. `bun run --cwd packages/compiler build` and `bun run --cwd packages/cli build` — emit `dist`.
-4. Package metadata assertion: compiler/CLI/extension names, versions (`0.1.9`, `0.1.10`, `0.1.8`),
+4. Package metadata assertion: compiler/CLI/extension names, versions (`0.1.9`, `0.1.11`, `0.1.8`),
    licences, entry points, the CLI's exact `@xessa/compiler` dependency pin, extension icon and the
    `xessa` language contribution with `.cssx` files.
 5. `npm pack --dry-run --json --workspace @xessa/compiler` and `@xessa/cli` — assert the tarballs
@@ -47,39 +42,37 @@ Each sub-result is printed. `release:check` does not publish anything and does n
 
 ## Manual release steps
 
-Publishing `0.1.5` was completed on 2026-11-29 (owner-confirmed); the prepared `0.1.9`/`0.1.6` patch
-release follows these steps.
+1. Run the aggregate gate above, then pack and inspect the CLI from the repository root.
 
-1. **Metadata URLs are final.** The repository/homepage/bugs URLs are
-   `https://github.com/MARKjotep/xessa` (repository `.git` URL, `#readme` homepage and `/issues`
-   bugs). `release:check` asserts the extension manifest has a repository URL, homepage and bugs URL;
-   the root manifest carries the same metadata. No placeholder remains.
-2. **Publish, in this order:**
-   - **Compiler:** `npm publish --workspace @xessa/compiler --access public`.
-   - **CLI:** the CLI pins the compiler to an exact version (`"@xessa/compiler": "0.1.9"`). npm does
-     not rewrite the `workspace:` protocol at pack/publish, so a new compiler release requires
-     bumping the CLI dependency to the same version, rebuilding and re-packing the CLI before its own
-     publish. Confirm the packed manifest before publishing:
-     `tar -xzOf xessa-cli-0.1.9.tgz package/package.json | grep '@xessa/compiler'`, then
-     `npm publish --workspace @xessa/cli --access public`.
-   - **VS Code Marketplace:** `cd packages/vscode && vsce publish` (publisher `xessa`;
-     needs the `xessa` publisher account and Marketplace *Manage* credentials via
-     `npx @vscode/vsce login xessa` or `VSCE_PAT`). The owner authorized publication on 2026-11-29;
-     report the actual Marketplace result before marking it published.
-3. Run the post-release checks below against the registry, then update this status and the docs.
+   ```sh
+   mkdir -p dist/release
+   npm pack --workspace @xessa/cli --pack-destination dist/release
+   tar -xzOf dist/release/xessa-cli-0.1.11.tgz package/package.json
+   ```
+
+2. Verify the CLI version is `0.1.11`, the compiler pin is exactly `0.1.9`, and the packaged
+   CLI passes the preview and guard checks below in a disposable project.
+3. When publication is authorized, confirm the version is still available and publish the
+   reviewed archive with `npm publish ./dist/release/xessa-cli-0.1.11.tgz --access public`.
+   The compiler and Marketplace extension have separate release cycles.
 
 ## Post-release checks
 
 From a clean environment with no workspace symlinks:
 
 ```sh
-npm view @xessa/compiler version     # 0.1.5
-npm view @xessa/cli version          # 0.1.5
-mkdir -p /tmp/xessa-release && cd /tmp/xessa-release
-npm init -y && npm i @xessa/cli@0.1.5
-npx @xessa/cli --version             # 0.1.5
-bunx @xessa/cli@0.1.5 --version
+npm view @xessa/compiler@0.1.9 version
+npm view @xessa/cli@0.1.11 version
+cd "$(mktemp -d)"
+npm init -y
+npm install @xessa/cli@0.1.11
+npx @xessa/cli --version             # 0.1.11
 ```
+
+In a disposable project, build a CSSX rule, append a comment to the generated CSS and run
+`xessa build --dry-run --output-status --json`. Expect `modified` and the source path in `owner`.
+Run `xessa build --no-clobber` and confirm exit 1 with unchanged CSS and manifest bytes.
+Restore the generated CSS, edit the source and confirm the guarded build succeeds.
 
 - The unscoped `xessa` package is not published; `npx @xessa/cli` resolves the CLI package, and after
   installing `@xessa/cli` the local `xessa` bin is available in the project.
@@ -106,9 +99,9 @@ future `0.1.3` docs patch — **do not republish 0.1.2**.
 | Artifact | Value |
 |---|---|
 | Repository root | private workspace package `xessa`, `0.1.1` (not published; npm rejected the unscoped name as too similar) |
-| `@xessa/compiler` | `0.1.9` latest published; no compiler changes for this candidate |
-| `@xessa/cli` | `0.1.10` candidate, pins published `@xessa/compiler@0.1.9` |
-| VS Code extension | marketplace `name: xessaa`, `version: 0.1.8` candidate (`0.1.7` is live), publisher `xessa`, `icon: media/icon.png`, language `xessa` with `.cssx` |
+| `@xessa/compiler` | `0.1.9` pinned compiler for this candidate |
+| `@xessa/cli` | `0.1.11` candidate, pins published `@xessa/compiler@0.1.9` |
+| VS Code extension | marketplace `name: xessaa`, `version: 0.1.8` (unchanged), publisher `xessa`, `icon: media/icon.png`, language `xessa` with `.cssx` |
 | Language service | `@xessa/language-service` `0.1.0`, `private: true` (internal editor service, not an npm artifact) |
 | Diagnostics | `XESSA####` (unchanged) |
 
@@ -130,7 +123,7 @@ assets (`icon.png`, `media/icon.png`, `media/file-icon.png`).
 `packages/vscode/.vscodeignore` excludes `src/`, `test/` and `tsconfig.json`; the VSIX carries the
 runtime payload (`out/`, `dist/`, `syntaxes/`, `media/`, `language-configuration.json`).
 
-Recorded output of the packaging step:
+Historical packaging example for extension 0.1.2
 
 ```text
 $ cd packages/vscode && bunx @vscode/vsce package --no-dependencies
@@ -146,6 +139,8 @@ The `*.vsix` pattern is gitignored.
 generated from the repository at pack time. Package-level `README.md` and `LICENSE` copies exist so
 npm tarballs are self-describing. Only the two scoped packages are packed; the private root has no
 tarball.
+
+Historical package inventory
 
 | Artifact | Version | Files | Payload |
 |---|---|---|---|
